@@ -18,17 +18,102 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-    .stApp { background: linear-gradient(135deg, #0d1117 0%, #161b22 100%); color: #c9d1d9; }
-    .cyber-title { font-size: 2.4rem; font-weight: 900; background: linear-gradient(90deg, #00f0ff, #7000ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 0px; }
-    .cyber-subtitle { color: #8b949e; font-size: 1.05rem; border-left: 3px solid #00f0ff; padding-left: 10px; margin-bottom: 24px; }
-    .cyber-card { background: rgba(22, 27, 34, 0.9); border: 1px solid #30363d; border-radius: 14px; padding: 20px; margin-bottom: 16px; }
-    .stButton>button { background: linear-gradient(90deg, #00f0ff 0%, #0077ff 100%); color: #0d1117; font-weight: 800; border-radius: 8px; padding: 10px 18px; width: 100%; }
+    .stApp {
+        background: radial-gradient(circle at top right, #13293d 0%, #0b121a 55%, #070b10 100%);
+        color: #f1f5f9;
+    }
+    .hero-box {
+        background: linear-gradient(135deg, rgba(14, 165, 233, 0.18), rgba(16, 185, 129, 0.12));
+        border: 1px solid rgba(125, 211, 252, 0.30);
+        border-radius: 20px;
+        padding: 24px;
+        margin-bottom: 18px;
+    }
+    .hero-badge {
+        display: inline-block;
+        background: rgba(56, 189, 248, 0.18);
+        color: #7dd3fc;
+        font-size: 0.82rem;
+        font-weight: 700;
+        padding: 5px 12px;
+        border-radius: 999px;
+        margin-bottom: 10px;
+    }
+    .hero-title {
+        font-size: 2.15rem;
+        font-weight: 900;
+        line-height: 1.12;
+        color: #ffffff;
+        margin: 0 0 10px 0;
+    }
+    .hero-copy {
+        color: #cbd5e1;
+        font-size: 1.02rem;
+        line-height: 1.5;
+        margin: 0;
+    }
+    .kpi-card {
+        background: #ffffff;
+        color: #0f172a;
+        border-radius: 16px;
+        padding: 16px;
+        margin-bottom: 12px;
+        border-left: 5px solid #0284c7;
+    }
+    .kpi-label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #475569;
+        margin-bottom: 4px;
+    }
+    .kpi-value {
+        font-size: 1.55rem;
+        font-weight: 900;
+        color: #0f172a;
+        line-height: 1.15;
+    }
+    .kpi-sub {
+        font-size: 0.85rem;
+        color: #0369a1;
+        margin-top: 4px;
+        font-weight: 600;
+    }
+    .cyber-card {
+        background: rgba(15, 23, 42, 0.88);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 16px;
+        padding: 18px;
+        margin-bottom: 14px;
+    }
+    .cyber-subtitle {
+        color: #94a3b8;
+        font-size: 1.02rem;
+        border-left: 3px solid #38bdf8;
+        padding-left: 10px;
+        margin-bottom: 20px;
+    }
+    .stButton>button {
+        background: linear-gradient(90deg, #0284c7 0%, #0ea5e9 100%);
+        color: #ffffff;
+        font-weight: 800;
+        border-radius: 12px;
+        padding: 12px 18px;
+        border: none;
+        width: 100%;
+    }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-# Estado inicial seguro para evitar errores si cambian de modulo
+MODO_CENTRO = "🏠 Centro de Control (Inicio)"
+MODO_CAMARA = "📸 Visión de Campo (Espectral)"
+MODO_PANEL = "🎛️ Panel Analítico Completo"
+MODO_PAGOS = "💳 Certificación y Pagos"
+MODO_PROTOCOLOS = "🌐 Protocolos Sanitarios"
+MODO_CONTACTO = "📞 Contacto Corporativo"
+
 defaults = {
     "tipo_fuente": "Agua Potable",
     "ph": 7.2,
@@ -40,6 +125,7 @@ defaults = {
     "pago_aprobado": False,
     "ref_aprobada": "",
     "analisis_procesado": False,
+    "modo_actual": MODO_CENTRO,
 }
 for k, v in defaults.items():
     if k not in st.session_state:
@@ -60,7 +146,10 @@ def verificar_pago_gmail_imap(referencia_usuario: str) -> tuple[bool, str]:
 
     mail_user, mail_pass = obtener_credenciales_gmail()
     if not mail_user or not mail_pass:
-        return False, "Verificacion automatica no configurada aun en Secrets. Envia tu capture por WhatsApp para validar."
+        return (
+            False,
+            "Verificacion automatica no configurada aun en Secrets. Envia tu capture por WhatsApp para validar.",
+        )
 
     try:
         mail = imaplib.IMAP4_SSL("imap.gmail.com", timeout=15)
@@ -126,26 +215,29 @@ def evaluar_muestra(ph, hardness, solids, turbidity, coliformes, lead):
     return "ALERTA / NO APTO", "Clase D", " ".join(acciones)
 
 
-st.markdown('<p class="cyber-title">💧 AquaCheck // Advanced Lab</p>', unsafe_allow_html=True)
+st.markdown('<p class="hero-badge">💧 AQUACHECK // ADVANCED LAB</p>', unsafe_allow_html=True)
 st.markdown(
     '<p class="cyber-subtitle">Pre-diagnostico hidrico, espectroscopia movil y certificacion rapida</p>',
     unsafe_allow_html=True,
 )
 
-MODO_CENTRO = "🏠 Centro de Control (Inicio)"
-MODO_CAMARA = "📸 Visión de Campo (Espectral)"
-MODO_PANEL = "🎛️ Panel Analítico Completo"
-MODO_PAGOS = "💳 Certificación y Pagos"
-MODO_PROTOCOLOS = "🌐 Protocolos Sanitarios"
-MODO_CONTACTO = "📞 Contacto Corporativo"
+opciones_menu = [
+    MODO_CENTRO,
+    MODO_CAMARA,
+    MODO_PANEL,
+    MODO_PAGOS,
+    MODO_PROTOCOLOS,
+    MODO_CONTACTO,
+]
 
 st.sidebar.markdown("### 🎛️ NÚCLEO OPERATIVO")
 modo_app = st.sidebar.radio(
     "Seleccionar Módulo:",
-    [MODO_CENTRO, MODO_CAMARA, MODO_PANEL, MODO_PAGOS, MODO_PROTOCOLOS, MODO_CONTACTO],
+    opciones_menu,
+    index=opciones_menu.index(st.session_state["modo_actual"]),
 )
+st.session_state["modo_actual"] = modo_app
 
-# Acceso admin oculto tras clave en Secrets (nunca visible para clientes)
 admin_pin_secreto = st.secrets.get("ADMIN_PIN", "")
 if admin_pin_secreto:
     with st.sidebar.expander("Soporte / Admin"):
@@ -163,14 +255,59 @@ st.sidebar.caption(
 
 if modo_app == MODO_CENTRO:
     st.markdown(
-        '<div class="cyber-card"><h3>🚀 Diagnostico de agua en minutos</h3>'
-        "<p>Revisa tu agua con camara o parametros, recibe una recomendacion clara y descarga tu certificado por <b>3.00 USD</b>.</p></div>",
+        """
+        <div class="hero-box">
+            <div class="hero-badge">AQUACHECK PRO // CERTIFICACION HIDRICA</div>
+            <h1 class="hero-title">Diagnostica tu agua en segundos desde el movil</h1>
+            <p class="hero-copy">
+                Captura espectral por camara, lectura de parametros y reporte listo para compartir
+                por WhatsApp. Ideal para hogares, piscinas, condominios y tecnicos.
+            </p>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Plan por reporte", "3.00 USD", "Pago Movil / Ref")
-    c2.metric("Tiempo estimado", "< 2 min", "Flujo movil")
-    c3.metric("Compartir", "WhatsApp", "Listo para clientes")
+
+    k1, k2, k3 = st.columns(3)
+    with k1:
+        st.markdown(
+            '<div class="kpi-card"><div class="kpi-label">Reporte oficial</div>'
+            '<div class="kpi-value">3.00 USD</div><div class="kpi-sub">Pago Movil / Ref</div></div>',
+            unsafe_allow_html=True,
+        )
+    with k2:
+        st.markdown(
+            '<div class="kpi-card"><div class="kpi-label">Tiempo total</div>'
+            '<div class="kpi-value">&lt; 2 min</div><div class="kpi-sub">Sin instalar app</div></div>',
+            unsafe_allow_html=True,
+        )
+    with k3:
+        st.markdown(
+            '<div class="kpi-card"><div class="kpi-label">Distribucion</div>'
+            '<div class="kpi-value">WhatsApp</div><div class="kpi-sub">Resumen directo</div></div>',
+            unsafe_allow_html=True,
+        )
+
+    b1, b2 = st.columns(2)
+    with b1:
+        if st.button("Analizar muestra ahora"):
+            st.session_state["modo_actual"] = MODO_PANEL
+            st.rerun()
+    with b2:
+        link_inv = quote("Prueba AquaCheck: diagnostico rapido de agua y certificado desde el celular.")
+        st.link_button("Invitar por WhatsApp", f"https://wa.me/?text={link_inv}")
+
+    st.markdown(
+        """
+        <div class="cyber-card">
+            <h4>Como convence y retiene a tus clientes</h4>
+            <p>1. <b>Vista previa rapida:</b> revisa pH, turbidez y claridad sin friccion.<br>
+            2. <b>Accion clara:</b> sabe si el agua requiere ajuste antes de pagar.<br>
+            3. <b>Certificado por 3.00 USD:</b> descarga y reenvia el resumen al cliente o condominio.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 elif modo_app == MODO_CAMARA:
     st.markdown(
@@ -193,21 +330,41 @@ elif modo_app == MODO_CAMARA:
             }
         ).set_index("Longitud de Onda (nm)")
         st.line_chart(df_esp, height=280)
-        st.info("Vista previa optica lista. Pasa al Panel Analitico para emitir tu reporte.")
+        if st.button("Ir al Panel Analitico"):
+            st.session_state["modo_actual"] = MODO_PANEL
+            st.rerun()
 
 elif modo_app == MODO_PANEL:
     st.sidebar.header("Variables de Laboratorio")
+    origenes = ["Agua Potable", "Piscina", "Tanque", "Industrial"]
     st.session_state["tipo_fuente"] = st.sidebar.selectbox(
-        "Origen", ["Agua Potable", "Piscina", "Tanque", "Industrial"], index=0
+        "Origen",
+        origenes,
+        index=origenes.index(st.session_state["tipo_fuente"])
+        if st.session_state["tipo_fuente"] in origenes
+        else 0,
     )
     st.session_state["ph"] = st.sidebar.slider("pH", 0.0, 14.0, float(st.session_state["ph"]))
-    st.session_state["hardness"] = st.sidebar.number_input("Dureza (mg/L)", 0.0, 500.0, float(st.session_state["hardness"]))
-    st.session_state["solids"] = st.sidebar.number_input("TDS (ppm)", 0.0, 50000.0, float(st.session_state["solids"]))
-    st.session_state["turbidity"] = st.sidebar.slider("Turbidez (NTU)", 0.0, 10.0, float(st.session_state["turbidity"]))
-    st.session_state["coliformes"] = st.sidebar.selectbox(
-        "Coliformes", ["Ausente (0 UFC)", "Presente"], index=0
+    st.session_state["hardness"] = st.sidebar.number_input(
+        "Dureza (mg/L)", 0.0, 500.0, float(st.session_state["hardness"])
     )
-    st.session_state["lead"] = st.sidebar.number_input("Plomo Pb (mg/L)", 0.0, 0.5, float(st.session_state["lead"]), format="%.3f")
+    st.session_state["solids"] = st.sidebar.number_input(
+        "TDS (ppm)", 0.0, 50000.0, float(st.session_state["solids"])
+    )
+    st.session_state["turbidity"] = st.sidebar.slider(
+        "Turbidez (NTU)", 0.0, 10.0, float(st.session_state["turbidity"])
+    )
+    col_opts = ["Ausente (0 UFC)", "Presente"]
+    st.session_state["coliformes"] = st.sidebar.selectbox(
+        "Coliformes",
+        col_opts,
+        index=col_opts.index(st.session_state["coliformes"])
+        if st.session_state["coliformes"] in col_opts
+        else 0,
+    )
+    st.session_state["lead"] = st.sidebar.number_input(
+        "Plomo Pb (mg/L)", 0.0, 0.5, float(st.session_state["lead"]), format="%.3f"
+    )
 
     estado, clase, accion = evaluar_muestra(
         st.session_state["ph"],
@@ -246,7 +403,8 @@ elif modo_app == MODO_PANEL:
         st.write("Desbloquea el certificado oficial con referencia de pago por **3.00 USD**.")
         if st.button("Ir a Certificacion y Pagos"):
             st.session_state["analisis_procesado"] = True
-            st.info("Selecciona '💳 Certificación y Pagos' en el menu lateral.")
+            st.session_state["modo_actual"] = MODO_PAGOS
+            st.rerun()
         st.markdown("</div>", unsafe_allow_html=True)
 
 elif modo_app == MODO_PAGOS:
@@ -330,8 +488,3 @@ else:
         unsafe_allow_html=True,
     )
     
- 
-        
-
-        
-            
