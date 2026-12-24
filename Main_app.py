@@ -23,24 +23,25 @@ st.markdown(
         color: #f1f5f9;
     }
     .hero-box {
-        background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(16, 185, 129, 0.10));
-        border: 1px solid rgba(125, 211, 252, 0.25);
+        background: linear-gradient(135deg, rgba(14, 165, 233, 0.18), rgba(16, 185, 129, 0.10));
+        border: 1px solid rgba(125, 211, 252, 0.28);
         border-radius: 16px;
-        padding: 16px 18px;
+        padding: 18px;
         margin-bottom: 12px;
     }
     .hero-badge {
         display: inline-block;
         background: rgba(56, 189, 248, 0.16);
         color: #7dd3fc;
-        font-size: 0.75rem;
-        font-weight: 700;
-        padding: 3px 10px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.6px;
+        padding: 4px 10px;
         border-radius: 999px;
-        margin-bottom: 6px;
+        margin-bottom: 8px;
     }
     .hero-title {
-        font-size: 1.55rem;
+        font-size: 1.48rem;
         font-weight: 900;
         line-height: 1.15;
         color: #ffffff;
@@ -48,9 +49,23 @@ st.markdown(
     }
     .hero-copy {
         color: #cbd5e1;
-        font-size: 0.92rem;
+        font-size: 0.9rem;
         line-height: 1.4;
-        margin: 0;
+        margin: 0 0 10px 0;
+    }
+    .use-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .use-chip {
+        background: rgba(15, 23, 42, 0.75);
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        color: #e2e8f0;
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 3px 9px;
+        border-radius: 999px;
     }
     .kpi-grid {
         display: grid;
@@ -67,7 +82,7 @@ st.markdown(
         min-width: 0;
     }
     .kpi-label {
-        font-size: 0.65rem;
+        font-size: 0.64rem;
         font-weight: 800;
         text-transform: uppercase;
         color: #475569;
@@ -78,7 +93,7 @@ st.markdown(
         text-overflow: ellipsis;
     }
     .kpi-value {
-        font-size: 1.02rem;
+        font-size: 1rem;
         font-weight: 900;
         color: #0f172a;
         line-height: 1.2;
@@ -87,7 +102,7 @@ st.markdown(
         text-overflow: ellipsis;
     }
     .kpi-sub {
-        font-size: 0.68rem;
+        font-size: 0.66rem;
         color: #0369a1;
         font-weight: 600;
         line-height: 1.15;
@@ -95,19 +110,42 @@ st.markdown(
         overflow: hidden;
         text-overflow: ellipsis;
     }
+    .preview-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 10px;
+        margin-bottom: 12px;
+    }
+    .preview-ok {
+        background: rgba(16, 185, 129, 0.14);
+        border: 1px solid rgba(52, 211, 153, 0.45);
+        border-radius: 12px;
+        padding: 11px 12px;
+    }
+    .preview-alert {
+        background: rgba(239, 68, 68, 0.14);
+        border: 1px solid rgba(248, 113, 113, 0.45);
+        border-radius: 12px;
+        padding: 11px 12px;
+    }
+    .preview-title {
+        font-size: 0.82rem;
+        font-weight: 800;
+        color: #ffffff;
+        margin-bottom: 3px;
+    }
+    .preview-text {
+        font-size: 0.74rem;
+        color: #cbd5e1;
+        line-height: 1.3;
+    }
     .cyber-card {
         background: rgba(15, 23, 42, 0.88);
         border: 1px solid rgba(148, 163, 184, 0.22);
         border-radius: 14px;
         padding: 15px 16px;
         margin-bottom: 12px;
-    }
-    .cyber-subtitle {
-        color: #94a3b8;
-        font-size: 0.95rem;
-        border-left: 3px solid #38bdf8;
-        padding-left: 10px;
-        margin-bottom: 14px;
     }
     .stButton>button {
         background: linear-gradient(90deg, #0284c7 0%, #0ea5e9 100%);
@@ -231,12 +269,6 @@ def evaluar_muestra(ph, hardness, solids, turbidity, coliformes, lead):
     return "ALERTA / NO APTO", "Clase D", " ".join(acciones)
 
 
-st.markdown('<span class="hero-badge">💧 AQUACHECK // ADVANCED LAB</span>', unsafe_allow_html=True)
-st.markdown(
-    '<p class="cyber-subtitle">Pre-diagnóstico hídrico, espectroscopia móvil y certificación rápida</p>',
-    unsafe_allow_html=True,
-)
-
 opciones_menu = [
     MODO_CENTRO,
     MODO_CAMARA,
@@ -273,12 +305,16 @@ if modo_app == MODO_CENTRO:
     st.markdown(
         """
         <div class="hero-box">
-            <div class="hero-badge">PRE-DIAGNÓSTICO RÁPIDO</div>
-            <h1 class="hero-title">Evalúa tu agua desde el teléfono</h1>
+            <div class="hero-badge">AQUACHECK PRO</div>
+            <h1 class="hero-title">Diagnóstico de agua claro y verificable</h1>
             <p class="hero-copy">
-                Analiza parámetros físicos y ópticos, detecta alertas al instante y genera
-                un resumen compartible para hogares, piscinas o mantenimiento.
+                Lectura óptica por cámara, evaluación de parámetros y reporte listo para compartir.
             </p>
+            <div class="use-chips">
+                <span class="use-chip">Hogares y tanques</span>
+                <span class="use-chip">Piscinas</span>
+                <span class="use-chip">Condominios</span>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -318,11 +354,15 @@ if modo_app == MODO_CENTRO:
 
     st.markdown(
         """
-        <div class="cyber-card">
-            <h4>Uso en campo</h4>
-            <p>1. <b>Captura o carga datos:</b> usa la cámara o ajusta pH, turbidez, dureza y coliformes.<br>
-            2. <b>Revisa la acción:</b> consulta si el agua está en rango o requiere corrección.<br>
-            3. <b>Entrega el reporte:</b> envía el resumen por WhatsApp o descarga el certificado.</p>
+        <div class="preview-grid">
+            <div class="preview-ok">
+                <div class="preview-title">PRE-APTO // Clase A</div>
+                <div class="preview-text">pH 6.5-8.5, turbidez &le; 5 NTU y sin coliformes. Control preventivo.</div>
+            </div>
+            <div class="preview-alert">
+                <div class="preview-title">ALERTA // Acción inmediata</div>
+                <div class="preview-text">Detecta desvíos críticos y sugiere filtración o corrección.</div>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
