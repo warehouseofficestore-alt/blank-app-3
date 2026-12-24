@@ -23,82 +23,98 @@ st.markdown(
         color: #f1f5f9;
     }
     .hero-box {
-        background: linear-gradient(135deg, rgba(14, 165, 233, 0.18), rgba(16, 185, 129, 0.12));
-        border: 1px solid rgba(125, 211, 252, 0.30);
-        border-radius: 20px;
-        padding: 24px;
-        margin-bottom: 18px;
+        background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(16, 185, 129, 0.10));
+        border: 1px solid rgba(125, 211, 252, 0.25);
+        border-radius: 16px;
+        padding: 16px 18px;
+        margin-bottom: 12px;
     }
     .hero-badge {
         display: inline-block;
-        background: rgba(56, 189, 248, 0.18);
+        background: rgba(56, 189, 248, 0.16);
         color: #7dd3fc;
-        font-size: 0.82rem;
+        font-size: 0.75rem;
         font-weight: 700;
-        padding: 5px 12px;
+        padding: 3px 10px;
         border-radius: 999px;
-        margin-bottom: 10px;
+        margin-bottom: 6px;
     }
     .hero-title {
-        font-size: 2.15rem;
+        font-size: 1.55rem;
         font-weight: 900;
-        line-height: 1.12;
+        line-height: 1.15;
         color: #ffffff;
-        margin: 0 0 10px 0;
+        margin: 0 0 6px 0;
     }
     .hero-copy {
         color: #cbd5e1;
-        font-size: 1.02rem;
-        line-height: 1.5;
+        font-size: 0.92rem;
+        line-height: 1.4;
         margin: 0;
     }
-    .kpi-card {
-        background: #ffffff;
-        color: #0f172a;
-        border-radius: 16px;
-        padding: 16px;
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
         margin-bottom: 12px;
-        border-left: 5px solid #0284c7;
+    }
+    .kpi-card {
+        background: #f8fafc;
+        color: #0f172a;
+        border-radius: 10px;
+        padding: 9px 10px;
+        border-top: 3px solid #0284c7;
+        min-width: 0;
     }
     .kpi-label {
-        font-size: 0.78rem;
-        font-weight: 700;
+        font-size: 0.65rem;
+        font-weight: 800;
         text-transform: uppercase;
         color: #475569;
-        margin-bottom: 4px;
+        line-height: 1.1;
+        margin-bottom: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .kpi-value {
-        font-size: 1.55rem;
+        font-size: 1.02rem;
         font-weight: 900;
         color: #0f172a;
-        line-height: 1.15;
+        line-height: 1.2;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .kpi-sub {
-        font-size: 0.85rem;
+        font-size: 0.68rem;
         color: #0369a1;
-        margin-top: 4px;
         font-weight: 600;
+        line-height: 1.15;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .cyber-card {
         background: rgba(15, 23, 42, 0.88);
         border: 1px solid rgba(148, 163, 184, 0.22);
-        border-radius: 16px;
-        padding: 18px;
-        margin-bottom: 14px;
+        border-radius: 14px;
+        padding: 15px 16px;
+        margin-bottom: 12px;
     }
     .cyber-subtitle {
         color: #94a3b8;
-        font-size: 1.02rem;
+        font-size: 0.95rem;
         border-left: 3px solid #38bdf8;
         padding-left: 10px;
-        margin-bottom: 20px;
+        margin-bottom: 14px;
     }
     .stButton>button {
         background: linear-gradient(90deg, #0284c7 0%, #0ea5e9 100%);
         color: #ffffff;
         font-weight: 800;
-        border-radius: 12px;
-        padding: 12px 18px;
+        border-radius: 10px;
+        padding: 10px 14px;
         border: none;
         width: 100%;
     }
@@ -142,13 +158,13 @@ def obtener_credenciales_gmail():
 def verificar_pago_gmail_imap(referencia_usuario: str) -> tuple[bool, str]:
     ref = (referencia_usuario or "").strip()
     if len(ref) < 4:
-        return False, "Ingresa una referencia valida de al menos 4 caracteres."
+        return False, "Ingresa una referencia válida de al menos 4 caracteres."
 
     mail_user, mail_pass = obtener_credenciales_gmail()
     if not mail_user or not mail_pass:
         return (
             False,
-            "Verificacion automatica no configurada aun en Secrets. Envia tu capture por WhatsApp para validar.",
+            "Verificación automática no configurada aún en Secrets. Envía tu capture por WhatsApp para validar.",
         )
 
     try:
@@ -185,7 +201,7 @@ def verificar_pago_gmail_imap(referencia_usuario: str) -> tuple[bool, str]:
                         return True, "Pago verificado en correo."
 
         mail.logout()
-        return False, "No se encontro esa referencia en el correo todavia."
+        return False, "No se encontró esa referencia en el correo todavía."
     except Exception:
         return False, "Error temporal al conectar con el correo. Intenta de nuevo o valida por WhatsApp."
 
@@ -196,28 +212,28 @@ def evaluar_muestra(ph, hardness, solids, turbidity, coliformes, lead):
 
     if not (6.5 <= ph <= 8.5):
         alertas.append("pH fuera de rango (6.5 - 8.5)")
-        acciones.append("Ajustar pH con reductor o incrementador segun prueba fisica.")
+        acciones.append("Ajustar pH con reductor o incrementador según prueba física.")
     if turbidity > 5.0:
         alertas.append("Turbidez alta (> 5.0 NTU)")
         acciones.append("Filtrar y clarificar antes de consumir.")
     if str(coliformes).lower() not in ["ausente (0 ufc)", "ausente", "negativo", "0"]:
-        alertas.append("Posible presencia bacteriologica")
+        alertas.append("Posible presencia bacteriológica")
         acciones.append("Hervir, clorar o desinfectar y confirmar en laboratorio.")
     if lead > 0.01:
         alertas.append("Plomo por encima de 0.01 mg/L")
-        acciones.append("Suspender consumo directo y usar filtracion certificada.")
+        acciones.append("Suspender consumo directo y usar filtración certificada.")
     if hardness > 300:
         alertas.append("Dureza alta")
-        acciones.append("Evaluar ablandador para proteger tuberias y equipos.")
+        acciones.append("Evaluar ablandador para proteger tuberías y equipos.")
 
     if not alertas:
         return "PRE-APTO", "Clase A", "Mantener control preventivo y validar en laboratorio."
     return "ALERTA / NO APTO", "Clase D", " ".join(acciones)
 
 
-st.markdown('<p class="hero-badge">💧 AQUACHECK // ADVANCED LAB</p>', unsafe_allow_html=True)
+st.markdown('<span class="hero-badge">💧 AQUACHECK // ADVANCED LAB</span>', unsafe_allow_html=True)
 st.markdown(
-    '<p class="cyber-subtitle">Pre-diagnostico hidrico, espectroscopia movil y certificacion rapida</p>',
+    '<p class="cyber-subtitle">Pre-diagnóstico hídrico, espectroscopia móvil y certificación rápida</p>',
     unsafe_allow_html=True,
 )
 
@@ -249,44 +265,47 @@ if admin_pin_secreto:
 
 st.sidebar.markdown("---")
 st.sidebar.caption(
-    "Aviso Legal: AquaCheck es una herramienta digital de pre-diagnostico. "
-    "Se requiere validacion de laboratorio para confirmar potabilidad final."
+    "Aviso Legal: AquaCheck es una herramienta digital de pre-diagnóstico. "
+    "Se requiere validación de laboratorio para confirmar potabilidad final."
 )
 
 if modo_app == MODO_CENTRO:
     st.markdown(
         """
         <div class="hero-box">
-            <div class="hero-badge">AQUACHECK PRO // CERTIFICACION HIDRICA</div>
-            <h1 class="hero-title">Diagnostica tu agua en segundos desde el movil</h1>
+            <div class="hero-badge">PRE-DIAGNÓSTICO RÁPIDO</div>
+            <h1 class="hero-title">Evalúa tu agua desde el teléfono</h1>
             <p class="hero-copy">
-                Captura espectral por camara, lectura de parametros y reporte listo para compartir
-                por WhatsApp. Ideal para hogares, piscinas, condominios y tecnicos.
+                Analiza parámetros físicos y ópticos, detecta alertas al instante y genera
+                un resumen compartible para hogares, piscinas o mantenimiento.
             </p>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    k1, k2, k3 = st.columns(3)
-    with k1:
-        st.markdown(
-            '<div class="kpi-card"><div class="kpi-label">Reporte oficial</div>'
-            '<div class="kpi-value">3.00 USD</div><div class="kpi-sub">Pago Movil / Ref</div></div>',
-            unsafe_allow_html=True,
-        )
-    with k2:
-        st.markdown(
-            '<div class="kpi-card"><div class="kpi-label">Tiempo total</div>'
-            '<div class="kpi-value">&lt; 2 min</div><div class="kpi-sub">Sin instalar app</div></div>',
-            unsafe_allow_html=True,
-        )
-    with k3:
-        st.markdown(
-            '<div class="kpi-card"><div class="kpi-label">Distribucion</div>'
-            '<div class="kpi-value">WhatsApp</div><div class="kpi-sub">Resumen directo</div></div>',
-            unsafe_allow_html=True,
-        )
+    st.markdown(
+        """
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Certificado</div>
+                <div class="kpi-value">3.00 USD</div>
+                <div class="kpi-sub">Pago Móvil</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Duración</div>
+                <div class="kpi-value">&lt; 2 min</div>
+                <div class="kpi-sub">En navegador</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Salida</div>
+                <div class="kpi-value">WhatsApp</div>
+                <div class="kpi-sub">Reporte + TXT</div>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     b1, b2 = st.columns(2)
     with b1:
@@ -294,16 +313,16 @@ if modo_app == MODO_CENTRO:
             st.session_state["modo_actual"] = MODO_PANEL
             st.rerun()
     with b2:
-        link_inv = quote("Prueba AquaCheck: diagnostico rapido de agua y certificado desde el celular.")
-        st.link_button("Invitar por WhatsApp", f"https://wa.me/?text={link_inv}")
+        link_inv = quote("Revisa el estado de tu agua en minutos con AquaCheck desde el teléfono.")
+        st.link_button("Compartir app", f"https://wa.me/?text={link_inv}")
 
     st.markdown(
         """
         <div class="cyber-card">
-            <h4>Como convence y retiene a tus clientes</h4>
-            <p>1. <b>Vista previa rapida:</b> revisa pH, turbidez y claridad sin friccion.<br>
-            2. <b>Accion clara:</b> sabe si el agua requiere ajuste antes de pagar.<br>
-            3. <b>Certificado por 3.00 USD:</b> descarga y reenvia el resumen al cliente o condominio.</p>
+            <h4>Uso en campo</h4>
+            <p>1. <b>Captura o carga datos:</b> usa la cámara o ajusta pH, turbidez, dureza y coliformes.<br>
+            2. <b>Revisa la acción:</b> consulta si el agua está en rango o requiere corrección.<br>
+            3. <b>Entrega el reporte:</b> envía el resumen por WhatsApp o descarga el certificado.</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -315,7 +334,7 @@ elif modo_app == MODO_CAMARA:
         "<p>Toma una foto de la muestra con buena luz para ver su perfil RGB preliminar.</p></div>",
         unsafe_allow_html=True,
     )
-    foto = st.camera_input("Sensor Optico de Campo")
+    foto = st.camera_input("Sensor Óptico de Campo")
     if foto:
         img = Image.open(foto).convert("RGB")
         arr = np.array(img)
@@ -330,7 +349,7 @@ elif modo_app == MODO_CAMARA:
             }
         ).set_index("Longitud de Onda (nm)")
         st.line_chart(df_esp, height=280)
-        if st.button("Ir al Panel Analitico"):
+        if st.button("Ir al Panel Analítico"):
             st.session_state["modo_actual"] = MODO_PANEL
             st.rerun()
 
@@ -379,7 +398,7 @@ elif modo_app == MODO_PANEL:
     with col_a:
         df_res = pd.DataFrame(
             {
-                "Parametro": ["Origen", "pH", "Dureza", "TDS", "Turbidez", "Coliformes", "Plomo"],
+                "Parámetro": ["Origen", "pH", "Dureza", "TDS", "Turbidez", "Coliformes", "Plomo"],
                 "Valor": [
                     st.session_state["tipo_fuente"],
                     st.session_state["ph"],
@@ -399,9 +418,9 @@ elif modo_app == MODO_PANEL:
             st.success(f"Estado: {estado} ({clase})")
         else:
             st.error(f"Estado: {estado} ({clase})")
-        st.write(f"**Accion sugerida:** {accion}")
+        st.write(f"**Acción sugerida:** {accion}")
         st.write("Desbloquea el certificado oficial con referencia de pago por **3.00 USD**.")
-        if st.button("Ir a Certificacion y Pagos"):
+        if st.button("Ir a Certificación y Pagos"):
             st.session_state["analisis_procesado"] = True
             st.session_state["modo_actual"] = MODO_PAGOS
             st.rerun()
@@ -411,15 +430,15 @@ elif modo_app == MODO_PAGOS:
     st.markdown('<div class="cyber-card"><h3>💳 Certificación y Pagos</h3></div>', unsafe_allow_html=True)
 
     st.info(
-        "**Datos de Pago Movil / Transferencia:**\n"
+        "**Datos de Pago Móvil / Transferencia:**\n"
         "- Monto: **3.00 USD** (o equivalente en Bs a tasa oficial)\n"
         "- Titular: Richard Oscar Valdez Pereira\n"
-        "- C.I.: `V 7.128.648` | Telefono: `0424-4131429`\n"
+        "- C.I.: `V 7.128.648` | Teléfono: `0424-4131429`\n"
         "- Provincial: `0108 0071 4301 0139 2896`\n"
         "- BDV: `01020327990000391573`"
     )
 
-    ref_pago = st.text_input("Referencia de Pago Movil", value=st.session_state["ref_aprobada"])
+    ref_pago = st.text_input("Referencia de Pago Móvil", value=st.session_state["ref_aprobada"])
     if st.button("Verificar Pago Nacional"):
         ok, msg = verificar_pago_gmail_imap(ref_pago)
         if ok:
@@ -439,9 +458,9 @@ elif modo_app == MODO_PAGOS:
     )
 
     resumen_wa = (
-        f"AquaCheck Pre-Diagnostico ({st.session_state['tipo_fuente']}): "
+        f"AquaCheck Pre-Diagnóstico ({st.session_state['tipo_fuente']}): "
         f"Estado {estado} ({clase}). pH {st.session_state['ph']}, Turbidez {st.session_state['turbidity']} NTU. "
-        f"Accion: {accion}"
+        f"Acción: {accion}"
     )
     wa_url = f"https://wa.me/?text={quote(resumen_wa)}"
     st.link_button("📲 Compartir resumen por WhatsApp", wa_url)
@@ -449,7 +468,7 @@ elif modo_app == MODO_PAGOS:
     if st.session_state["pago_aprobado"]:
         certificado = (
             "====================================================\n"
-            "AQUACHECK PRO - CERTIFICADO DE PRE-DIAGNOSTICO HIDRICO\n"
+            "AQUACHECK PRO - CERTIFICADO DE PRE-DIAGNÓSTICO HÍDRICO\n"
             "====================================================\n"
             f"Fecha: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
             f"Referencia: {st.session_state['ref_aprobada']}\n"
@@ -458,8 +477,8 @@ elif modo_app == MODO_PAGOS:
             f"pH: {st.session_state['ph']} | Dureza: {st.session_state['hardness']} mg/L\n"
             f"TDS: {st.session_state['solids']} ppm | Turbidez: {st.session_state['turbidity']} NTU\n"
             f"Coliformes: {st.session_state['coliformes']} | Plomo: {st.session_state['lead']} mg/L\n"
-            f"Recomendacion: {accion}\n"
-            "Aviso: Pre-diagnostico digital; requiere validacion de laboratorio.\n"
+            f"Recomendación: {accion}\n"
+            "Aviso: Pre-diagnóstico digital; requiere validación de laboratorio.\n"
         )
         st.download_button(
             "📥 Descargar Certificado Oficial (.txt)",
@@ -469,8 +488,8 @@ elif modo_app == MODO_PAGOS:
         )
     else:
         st.caption(
-            f"Si el correo tarda, envia tu capture al WhatsApp +58 424 4131429 con tu referencia. "
-            f"Link directo: https://wa.me/584244131429?text={quote('Hola, realice un pago para AquaCheck. Ref: ' + (ref_pago or ''))}"
+            f"Si el correo tarda, envía tu capture al WhatsApp +58 424 4131429 con tu referencia. "
+            f"Link directo: https://wa.me/584244131429?text={quote('Hola, realicé un pago para AquaCheck. Ref: ' + (ref_pago or ''))}"
         )
 
 elif modo_app == MODO_PROTOCOLOS:
@@ -484,7 +503,7 @@ else:
     st.markdown(
         '<div class="cyber-card"><p><b>WhatsApp:</b> +58 424 4131429</p>'
         "<p><b>Correos:</b> warehouseofficestore@gmail.com | valdezinversionesships@gmail.com</p>"
-        "<p><b>Ubicacion:</b> Valencia, Carabobo, Venezuela</p></div>",
+        "<p><b>Ubicación:</b> Valencia, Carabobo, Venezuela</p></div>",
         unsafe_allow_html=True,
     )
     
