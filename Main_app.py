@@ -1,12 +1,13 @@
 import email
 import imaplib
+import io
 from datetime import datetime
 from urllib.parse import quote
 
 import numpy as np
 import pandas as pd
 import streamlit as st
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 st.set_page_config(
     page_title="AquaCheck Pro - Laboratorio Avanzado",
@@ -164,7 +165,7 @@ st.markdown(
 MODO_CENTRO = "🏠 Centro de Control (Inicio)"
 MODO_CAMARA = "📸 Visión de Campo (Espectral)"
 MODO_PANEL = "🎛️ Panel Analítico Completo"
-MODO_PAGOS = "💳 Certificación y Pagos"
+MODO_PAGOS = "💳 Reporte Visual y Pagos"
 MODO_PROTOCOLOS = "🌐 Protocolos Sanitarios"
 MODO_CONTACTO = "📞 Contacto Corporativo"
 
@@ -180,6 +181,7 @@ defaults = {
     "ref_aprobada": "",
     "analisis_procesado": False,
     "modo_actual": MODO_CENTRO,
+    "rgb_promedio": (14, 165, 233),
 }
 for k, v in defaults.items():
     if k not in st.session_state:
@@ -265,8 +267,164 @@ def evaluar_muestra(ph, hardness, solids, turbidity, coliformes, lead):
         acciones.append("Evaluar ablandador para proteger tuberías y equipos.")
 
     if not alertas:
-        return "PRE-APTO", "Clase A", "Mantener control preventivo y validar en laboratorio."
-    return "ALERTA / NO APTO", "Clase D", " ".join(acciones)
+        return "PRE-APTO", "Clase A", "Mantener control preventivo y validar en laboratorio.", alertas
+    return "ALERTA / NO APTO", "Clase D", " ".join(acciones), alertas
+
+
+def _cargar_fuente(tamano, negrita=False):
+    rutas = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if negrita else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf" if negrita else "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    ]
+    for r in rutas:
+        try:
+            return ImageFont.truetype(r, tamano)
+        except Exception:
+            pass
+    return ImageFont.load_default()
+
+
+def generar_reporte_visual(
+    tipo_fuente, ph, hardness, solids, turbidity, coliformes, lead, rgb_promedio, referencia="", marca_agua=False
+):
+    estado, clase, accion, alertas = evaluar_muestra(ph, hardness, solids, turbidity, coliformes, lead)
+
+    ancho, alto = 1080, 1420
+    img = Image.new("RGB", (ancho, alto), "#070d14")
+    draw = ImageDraw.Draw(img, "RGBA")
+
+    # Fondo degradado sutil posmoderno
+    for y in range(alto):
+        t = y / alto
+        r = int(7 + (16 - 7) * t)
+        g = int(13 + (32 - 13) * t)
+        b = int(20 + (48 - 20) * t)
+        draw.line([(0, y), (ancho, y)], fill=(r, g, b))
+
+    # Acento geométrico superior
+    color_acento = (16, 185, 129) if estado == "PRE-APTO" else (239, 68, 68)
+    draw.ellipse([780, -140, 1220, 300], fill=(color_acento[0], color_acento[1], color_acento[2], 32))
+    draw.ellipse([-120, 1080, 320, 1520], fill=(14, 165, 233, 28))
+
+    f_badge = _cargar_fuente(22, True)
+    f_titulo = _cargar_fuente(48, True)
+    f_sub = _cargar_fuente(24, False)
+    f_h2 = _cargar_fuente(26, True)
+    f_txt = _cargar_fuente(21, False)
+    f_num = _cargar_fuente(28, True)
+
+    # Encabezado
+    draw.rounded_rectangle([54, 48, 360, 92], radius=22, fill=(14, 165, 233, 45), outline=(56, 189, 248, 120), width=2)
+    draw.text((78, 58), "AQUACHECK // REPORT", font=f_badge, fill="#7dd3fc")
+    draw.text((54, 112), "Informe Espectroscópico Hídrico", font=f_titulo, fill="#ffffff")
+    fecha_str = datetime.now().strftime("%Y-%m-%d  %H:%M")
+    draw.text((54, 174), f"Origen: {tipo_fuente}   •   Fecha: {fecha_str}", font=f_sub, fill="#94a3b8")
+
+    # Tarjeta de estado + ilustración de vaso/reservorio
+    draw.rounded_rectangle([54, 224, 1026, 560], radius=28, fill=(15, 23, 42, 220), outline=(148, 163, 184, 55), width=2)
+
+    # Vaso / reservorio estilizado
+    vx1, vy1, vx2, vy2 = 104, 268, 314, 514
+    draw.rounded_rectangle([vx1, vy1, vx2, vy2], radius=24, fill=(30, 41, 59, 180), outline=(226, 232, 240, 150), width=3)
+    # Nivel de agua según estado y turbidez
+    if estado == "PRE-APTO":
+        agua_color = (14, 165, 233, 185) if turbidity <= 2.5 else (45, 212, 191, 175)
+    else:
+        agua_color = (245, 158, 11, 185) if turbidity > 5 else (239, 68, 68, 175)
+    draw.rounded_rectangle([vx1 + 8, vy1 + 58, vx2 - 8, vy2 - 8], radius=18, fill=agua_color)
+    # Onda superior y burbujas / partículas
+    draw.ellipse([vx1 + 18, vy1 + 48, vx2 - 18, vy1 + 72], fill=(255, 255, 255, 70))
+    num_part = int(min(18, max(3, turbidity * 2)))
+    rng = np.random.default_rng(int(ph * 100 + turbidity * 10))
+    for _ in range(num_part):
+        px = int(rng.integers(vx1 + 26, vx2 - 26))
+        py = int(rng.integers(vy1 + 86, vy2 - 24))
+        pr = int(rng.integers(4, 9))
+        draw.ellipse([px - pr, py - pr, px + pr, py + pr], fill=(255, 255, 255, 115))
+    draw.text((132, 524), "SIMULACIÓN ÓPTICA", font=_cargar_fuente(15, True), fill="#94a3b8")
+
+    # Estado al lado derecho del vaso
+    draw.rounded_rectangle([364, 272, 650, 322], radius=16, fill=(color_acento[0], color_acento[1], color_acento[2], 55), outline=color_acento, width=2)
+    draw.text((388, 285), f"{estado}  •  {clase}", font=f_badge, fill="#ffffff")
+
+    draw.text((364, 344), f"pH {ph:.1f}   |   Turbidez {turbidity:.1f} NTU", font=f_num, fill="#ffffff")
+    draw.text((364, 392), f"Dureza: {hardness:.0f} mg/L   •   TDS: {solids:.0f} ppm", font=f_txt, fill="#cbd5e1")
+    draw.text((364, 428), f"Plomo (Pb): {lead:.3f} mg/L   •   Coliformes: {coliformes}", font=f_txt, fill="#cbd5e1")
+    r_avg, g_avg, b_avg = rgb_promedio
+    draw.text((364, 470), "Firma espectral RGB:", font=f_txt, fill="#94a3b8")
+    draw.rounded_rectangle([590, 470, 660, 496], radius=6, fill=(int(r_avg), int(g_avg), int(b_avg)))
+    draw.text((674, 471), f"({int(r_avg)}, {int(g_avg)}, {int(b_avg)})", font=f_txt, fill="#e2e8f0")
+
+    # Gráfico de barras de parámetros
+    draw.rounded_rectangle([54, 590, 1026, 945], radius=24, fill=(15, 23, 42, 210), outline=(148, 163, 184, 45), width=2)
+    draw.text((84, 616), "Perfil Gráfico de Parámetros vs. Rango Ideal", font=f_h2, fill="#ffffff")
+
+    metricas = [
+        ("pH", ph / 14.0, f"{ph:.1f}", 6.5 <= ph <= 8.5),
+        ("Turbidez", min(1.0, turbidity / 10.0), f"{turbidity:.1f} NTU", turbidity <= 5.0),
+        ("Dureza", min(1.0, hardness / 500.0), f"{hardness:.0f} mg/L", hardness <= 300.0),
+        ("TDS", min(1.0, solids / 1000.0), f"{solids:.0f} ppm", solids <= 1000.0),
+        ("Plomo", min(1.0, lead / 0.05), f"{lead:.3f} mg/L", lead <= 0.01),
+    ]
+    bx_start, bw_max = 260, 600
+    by = 674
+    for label, ratio, val_txt, ok in metricas:
+        draw.text((84, by), label, font=f_txt, fill="#cbd5e1")
+        draw.rounded_rectangle([bx_start, by + 4, bx_start + bw_max, by + 28], radius=12, fill=(30, 41, 59, 255))
+        bar_w = max(18, int(bw_max * max(0.02, min(1.0, ratio))))
+        b_col = (14, 165, 233) if ok else (239, 68, 68)
+        draw.rounded_rectangle([bx_start, by + 4, bx_start + bar_w, by + 28], radius=12, fill=b_col)
+        draw.text((bx_start + bw_max + 18, by), val_txt, font=f_txt, fill="#f8fafc")
+        by += 50
+
+    # Bloque de bacterias, trazas y recomendación
+    draw.rounded_rectangle([54, 974, 1026, 1290], radius=24, fill=(15, 23, 42, 210), outline=(148, 163, 184, 45), width=2)
+    draw.text((84, 1002), "Análisis de Bacterias, Trazas y Acción Sugerida", font=f_h2, fill="#ffffff")
+
+    col_txt = "Negativo / Ausente (0 UFC)" if "ausente" in str(coliformes).lower() else "Alerta: posible presencia bacteriana"
+    draw.text((84, 1054), f"• Bacteriológico (Coliformes): {col_txt}", font=f_txt, fill="#e2e8f0")
+    traza_pb = "Dentro de límite (≤ 0.01 mg/L)" if lead <= 0.01 else "ALERTA: Plomo elevado (> 0.01 mg/L)"
+    draw.text((84, 1092), f"• Trazas metálicas (Pb): {traza_pb}", font=f_txt, fill="#e2e8f0")
+    draw.text((84, 1130), f"• Alertas detectadas: {len(alertas)}", font=f_txt, fill="#e2e8f0")
+
+    # Envolver texto de recomendación
+    palabras = f"Recomendación: {accion}".split()
+    lineas, actual = [], ""
+    for p in palabras:
+        if len(actual + " " + p) <= 78:
+            actual = (actual + " " + p).strip()
+        else:
+            lineas.append(actual)
+            actual = p
+    if actual:
+        lineas.append(actual)
+    ly = 1178
+    for ln in lineas[:3]:
+        draw.text((84, ly), ln, font=f_txt, fill="#7dd3fc")
+        ly += 30
+
+    # Pie
+    ref_txt = f"Ref: {referencia}" if referencia else "Vista Previa Digital"
+    draw.text((54, 1320), f"AquaCheck Pro  •  {ref_txt}", font=f_badge, fill="#64748b")
+    draw.text(
+        (54, 1356),
+        "Pre-diagnóstico digital basado en lectura óptica y datos ingresados. Confirmar potabilidad en laboratorio.",
+        font=_cargar_fuente(17, False),
+        fill="#64748b",
+    )
+
+    if marca_agua:
+        overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        odraw = ImageDraw.Draw(overlay)
+        f_wm = _cargar_fuente(68, True)
+        odraw.text((190, 620), "VISTA PREVIA", font=f_wm, fill=(255, 255, 255, 55))
+        odraw.text((150, 710), "REPORTE 2.00 USD", font=f_wm, fill=(56, 189, 248, 65))
+        img = Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    buf.seek(0)
+    return buf
 
 
 opciones_menu = [
@@ -308,7 +466,8 @@ if modo_app == MODO_CENTRO:
             <div class="hero-badge">AQUACHECK PRO</div>
             <h1 class="hero-title">Diagnóstico de agua claro y verificable</h1>
             <p class="hero-copy">
-                Lectura óptica por cámara, evaluación de parámetros y reporte listo para compartir.
+                Prueba tu muestra gratis desde el navegador. Si deseas la imagen visual HD con gráfico,
+                simulación del agua y trazas, la descargas al final por 2.00 USD.
             </p>
             <div class="use-chips">
                 <span class="use-chip">Hogares y tanques</span>
@@ -324,9 +483,9 @@ if modo_app == MODO_CENTRO:
         """
         <div class="kpi-grid">
             <div class="kpi-card">
-                <div class="kpi-label">Certificado</div>
-                <div class="kpi-value">3.00 USD</div>
-                <div class="kpi-sub">Pago Móvil</div>
+                <div class="kpi-label">Pre-diagnóstico</div>
+                <div class="kpi-value">Gratis</div>
+                <div class="kpi-sub">Sin registro</div>
             </div>
             <div class="kpi-card">
                 <div class="kpi-label">Duración</div>
@@ -334,9 +493,9 @@ if modo_app == MODO_CENTRO:
                 <div class="kpi-sub">En navegador</div>
             </div>
             <div class="kpi-card">
-                <div class="kpi-label">Salida</div>
-                <div class="kpi-value">WhatsApp</div>
-                <div class="kpi-sub">Reporte + TXT</div>
+                <div class="kpi-label">Reporte HD</div>
+                <div class="kpi-value">2.00 USD</div>
+                <div class="kpi-sub">Imagen PNG</div>
             </div>
         </div>
         """,
@@ -349,7 +508,7 @@ if modo_app == MODO_CENTRO:
             st.session_state["modo_actual"] = MODO_PANEL
             st.rerun()
     with b2:
-        link_inv = quote("Revisa el estado de tu agua en minutos con AquaCheck desde el teléfono.")
+        link_inv = quote("Revisa el estado de tu agua gratis en minutos con AquaCheck desde el teléfono.")
         st.link_button("Compartir app", f"https://wa.me/?text={link_inv}")
 
     st.markdown(
@@ -371,179 +530,11 @@ if modo_app == MODO_CENTRO:
 elif modo_app == MODO_CAMARA:
     st.markdown(
         '<div class="cyber-card"><h3>📷 Captura Espectral</h3>'
-        "<p>Toma una foto de la muestra con buena luz para ver su perfil RGB preliminar.</p></div>",
+        "<p>Toma una foto de la muestra con buena luz para extraer su firma RGB e integrarla al reporte visual.</p></div>",
         unsafe_allow_html=True,
     )
     foto = st.camera_input("Sensor Óptico de Campo")
     if foto:
         img = Image.open(foto).convert("RGB")
         arr = np.array(img)
-        alto, ancho, _ = arr.shape
-        linea = arr[alto // 2, :, :] / 255.0
-        df_esp = pd.DataFrame(
-            {
-                "Longitud de Onda (nm)": np.linspace(400, 700, ancho),
-                "Rojo": linea[:, 0],
-                "Verde": linea[:, 1],
-                "Azul": linea[:, 2],
-            }
-        ).set_index("Longitud de Onda (nm)")
-        st.line_chart(df_esp, height=280)
-        if st.button("Ir al Panel Analítico"):
-            st.session_state["modo_actual"] = MODO_PANEL
-            st.rerun()
-
-elif modo_app == MODO_PANEL:
-    st.sidebar.header("Variables de Laboratorio")
-    origenes = ["Agua Potable", "Piscina", "Tanque", "Industrial"]
-    st.session_state["tipo_fuente"] = st.sidebar.selectbox(
-        "Origen",
-        origenes,
-        index=origenes.index(st.session_state["tipo_fuente"])
-        if st.session_state["tipo_fuente"] in origenes
-        else 0,
-    )
-    st.session_state["ph"] = st.sidebar.slider("pH", 0.0, 14.0, float(st.session_state["ph"]))
-    st.session_state["hardness"] = st.sidebar.number_input(
-        "Dureza (mg/L)", 0.0, 500.0, float(st.session_state["hardness"])
-    )
-    st.session_state["solids"] = st.sidebar.number_input(
-        "TDS (ppm)", 0.0, 50000.0, float(st.session_state["solids"])
-    )
-    st.session_state["turbidity"] = st.sidebar.slider(
-        "Turbidez (NTU)", 0.0, 10.0, float(st.session_state["turbidity"])
-    )
-    col_opts = ["Ausente (0 UFC)", "Presente"]
-    st.session_state["coliformes"] = st.sidebar.selectbox(
-        "Coliformes",
-        col_opts,
-        index=col_opts.index(st.session_state["coliformes"])
-        if st.session_state["coliformes"] in col_opts
-        else 0,
-    )
-    st.session_state["lead"] = st.sidebar.number_input(
-        "Plomo Pb (mg/L)", 0.0, 0.5, float(st.session_state["lead"]), format="%.3f"
-    )
-
-    estado, clase, accion = evaluar_muestra(
-        st.session_state["ph"],
-        st.session_state["hardness"],
-        st.session_state["solids"],
-        st.session_state["turbidity"],
-        st.session_state["coliformes"],
-        st.session_state["lead"],
-    )
-
-    col_a, col_b = st.columns([1.4, 1])
-    with col_a:
-        df_res = pd.DataFrame(
-            {
-                "Parámetro": ["Origen", "pH", "Dureza", "TDS", "Turbidez", "Coliformes", "Plomo"],
-                "Valor": [
-                    st.session_state["tipo_fuente"],
-                    st.session_state["ph"],
-                    st.session_state["hardness"],
-                    st.session_state["solids"],
-                    st.session_state["turbidity"],
-                    st.session_state["coliformes"],
-                    st.session_state["lead"],
-                ],
-            }
-        )
-        st.dataframe(df_res, use_container_width=True)
-
-    with col_b:
-        st.markdown('<div class="cyber-card">', unsafe_allow_html=True)
-        if estado == "PRE-APTO":
-            st.success(f"Estado: {estado} ({clase})")
-        else:
-            st.error(f"Estado: {estado} ({clase})")
-        st.write(f"**Acción sugerida:** {accion}")
-        st.write("Desbloquea el certificado oficial con referencia de pago por **3.00 USD**.")
-        if st.button("Ir a Certificación y Pagos"):
-            st.session_state["analisis_procesado"] = True
-            st.session_state["modo_actual"] = MODO_PAGOS
-            st.rerun()
-        st.markdown("</div>", unsafe_allow_html=True)
-
-elif modo_app == MODO_PAGOS:
-    st.markdown('<div class="cyber-card"><h3>💳 Certificación y Pagos</h3></div>', unsafe_allow_html=True)
-
-    st.info(
-        "**Datos de Pago Móvil / Transferencia:**\n"
-        "- Monto: **3.00 USD** (o equivalente en Bs a tasa oficial)\n"
-        "- Titular: Richard Oscar Valdez Pereira\n"
-        "- C.I.: `V 7.128.648` | Teléfono: `0424-4131429`\n"
-        "- Provincial: `0108 0071 4301 0139 2896`\n"
-        "- BDV: `01020327990000391573`"
-    )
-
-    ref_pago = st.text_input("Referencia de Pago Móvil", value=st.session_state["ref_aprobada"])
-    if st.button("Verificar Pago Nacional"):
-        ok, msg = verificar_pago_gmail_imap(ref_pago)
-        if ok:
-            st.session_state["pago_aprobado"] = True
-            st.session_state["ref_aprobada"] = ref_pago.strip()
-            st.success(msg)
-        else:
-            st.warning(msg)
-
-    estado, clase, accion = evaluar_muestra(
-        st.session_state["ph"],
-        st.session_state["hardness"],
-        st.session_state["solids"],
-        st.session_state["turbidity"],
-        st.session_state["coliformes"],
-        st.session_state["lead"],
-    )
-
-    resumen_wa = (
-        f"AquaCheck Pre-Diagnóstico ({st.session_state['tipo_fuente']}): "
-        f"Estado {estado} ({clase}). pH {st.session_state['ph']}, Turbidez {st.session_state['turbidity']} NTU. "
-        f"Acción: {accion}"
-    )
-    wa_url = f"https://wa.me/?text={quote(resumen_wa)}"
-    st.link_button("📲 Compartir resumen por WhatsApp", wa_url)
-
-    if st.session_state["pago_aprobado"]:
-        certificado = (
-            "====================================================\n"
-            "AQUACHECK PRO - CERTIFICADO DE PRE-DIAGNÓSTICO HÍDRICO\n"
-            "====================================================\n"
-            f"Fecha: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
-            f"Referencia: {st.session_state['ref_aprobada']}\n"
-            f"Origen: {st.session_state['tipo_fuente']}\n"
-            f"Estado: {estado} ({clase})\n"
-            f"pH: {st.session_state['ph']} | Dureza: {st.session_state['hardness']} mg/L\n"
-            f"TDS: {st.session_state['solids']} ppm | Turbidez: {st.session_state['turbidity']} NTU\n"
-            f"Coliformes: {st.session_state['coliformes']} | Plomo: {st.session_state['lead']} mg/L\n"
-            f"Recomendación: {accion}\n"
-            "Aviso: Pre-diagnóstico digital; requiere validación de laboratorio.\n"
-        )
-        st.download_button(
-            "📥 Descargar Certificado Oficial (.txt)",
-            data=certificado,
-            file_name="Certificado_AquaCheck_Pro.txt",
-            mime="text/plain",
-        )
-    else:
-        st.caption(
-            f"Si el correo tarda, envía tu capture al WhatsApp +58 424 4131429 con tu referencia. "
-            f"Link directo: https://wa.me/584244131429?text={quote('Hola, realicé un pago para AquaCheck. Ref: ' + (ref_pago or ''))}"
-        )
-
-elif modo_app == MODO_PROTOCOLOS:
-    st.markdown(
-        '<div class="cyber-card"><h4>Estándares de Referencia</h4>'
-        "<p>• <b>pH:</b> 6.5 a 8.5<br>• <b>Turbidez:</b> <= 5.0 NTU<br>• <b>Coliformes:</b> 0 UFC</p></div>",
-        unsafe_allow_html=True,
-    )
-
-else:
-    st.markdown(
-        '<div class="cyber-card"><p><b>WhatsApp:</b> +58 424 4131429</p>'
-        "<p><b>Correos:</b> warehouseofficestore@gmail.com | valdezinversionesships@gmail.com</p>"
-        "<p><b>Ubicación:</b> Valencia, Carabobo, Venezuela</p></div>",
-        unsafe_allow_html=True,
-    )
-    
+        a
