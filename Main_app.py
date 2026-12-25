@@ -459,12 +459,8 @@ elif current_module == "Analitica":
             mime="text/plain",
             use_container_width=True,
         )
+pm_banco = st.secrets.get("PAGOMOVIL_BANCO", "Provincial") if hasattr(st, "secrets") else "Provincial"
+pm_cedula = st.secrets.get("PAGOMOVIL_CEDULA", "V 7.128.648") if hasattr(st, "secrets") else "V 7.128.648"
+pm_telefono = st.secrets.get("PAGOMOVIL_TELEFONO", "0424 4131429") if hasattr(st, "secrets") else "0424 4131429"
+st.info(f"Pago Movil — Banco: {pm_banco} | Cedula: {pm_cedula} | Telefono: {pm_telefono}")
 
-        with st.expander("Reporte Detallado en Imagen ($2) - Pago Movil", expanded=False):
-            st.caption("El resumen basico es gratuito. Para el reporte detallado en imagen, realiza el Pago Movil y registra la referencia.")
-            pm_banco = st.secrets.get("PAGOMOVIL_BANCO", "Provincial") if hasattr(st, "secrets") else "Provincial"
-            pm_cedula = st.secrets.get("PAGOMOVIL_CEDULA", "V 7.128.648") if hasattr(st, "secrets") else "V 7.128.648"
-            pm_telefono = st.secrets.get("PAGOMOVIL_TELEFONO", "0424 4131429") if hasattr(st, "secrets") else "0424 4131429"
-
-            pm_lines = [
-                "<b>Pago Movil:<
