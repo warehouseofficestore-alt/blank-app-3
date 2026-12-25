@@ -1,8 +1,8 @@
 import urllib.parse
-import streamlit as st
-import pandas as pd
 import numpy as np
+import pandas as pd
 from PIL import Image
+import streamlit as st
 
 st.set_page_config(page_title="AquaCheck Advanced Lab", layout="centered")
 
@@ -67,7 +67,7 @@ st.markdown(
     </style>
     <div class="aq-header">
         <div class="aq-title">AQUACHECK // ADVANCED LAB</div>
-        <div class="aq-sub">Certificacion hidrica con perfil bacteriologico y espectroscopia</div>
+        <div class="aq-sub">Certificación hídrica con perfil bacteriológico y espectroscopía</div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -199,6 +199,88 @@ elif tab == "Analítica":
                     <div style="margin-top:4px;font-size:11px;color:#8b949e;">{calib_txt}</div>
                 </div>
                 """,
+                unsafe_allow_html=True,
+            )
 
-                
+        st.divider()
+        st.markdown("**Exportar resumen listo para WhatsApp**")
+        selected_name = st.selectbox("Selecciona una muestra", filtered["muestra"].tolist())
+        sel_row = filtered[filtered["muestra"] == selected_name].iloc[0]
+
+        detalle_extra = (
+            "Incluye solicitud de análisis detallado en imagen ($2)."
+            if st.session_state.pro_unlocked
+            else "Reporte básico (activa análisis detallado en imagen por $2 en Pagos)."
+        )
+        wa_text = (
+            f"AQUACHECK // REPORTE HIDRICO\n"
+            f"Muestra: {sel_row['muestra']} | Estado: {sel_row['estado']}\n"
+            f"pH: {sel_row['ph']} | Turbidez: {sel_row['turbidez']} NTU\n"
+            f"Dureza: {sel_row['dureza']} mg/L | TDS: {sel_row['tds']} ppm\n"
+            f"Plomo: {sel_row['plomo']} mg/L | Coliformes: {sel_row['coliformes']}\n"
+            f"Acción: {sel_row['accion']}\n"
+            f"{detalle_extra}"
+        )
+        st.code(wa_text, language="text")
+        wa_url = "https://wa.me/?text=" + urllib.parse.quote(wa_text)
+        st.link_button("Abrir en WhatsApp", wa_url, use_container_width=True)
+
+elif tab == "Pagos":
+    st.subheader("Planes y Verificación")
+    st.markdown(
+        """
+        <div class="aq-card">
+            <div class="aq-row"><b>Básico</b><span class="aq-muted">$0</span></div>
+            <div style="font-size:13px;color:#c9d1d9;margin-top:4px;">Historial local, parámetros completos y resumen WhatsApp.</div>
+        </div>
+        <div class="aq-card">
+            <div class="aq-row"><b>Análisis detallado en imagen</b><span class="aq-ok">$2</span></div>
+            <div style="font-size:13px;color:#c9d1d9;margin-top:4px;">Desglose óptico por muestra y registro de comprobante.</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    ref = st.text_input("Referencia o comprobante de pago")
+    if st.button("Registrar comprobante ($2)", use_container_width=True, type="primary"):
+        clean_ref = ref.strip()
+        if clean_ref:
+            st.session_state.payment_refs.append(clean_ref)
+            st.session_state.pro_unlocked = True
+            st.success(f"Referencia {clean_ref} registrada en estado pendiente de verificación manual.")
+        else:
+            st.error("Ingresa una referencia válida.")
+
+    if st.session_state.payment_refs:
+        st.caption("Referencias enviadas en esta sesión: " + ", ".join(st.session_state.payment_refs))
+
+elif tab == "Normas":
+    st.subheader("Umbrales de Referencia")
+    st.table(
+        pd.DataFrame(
+            [
+                {"Parámetro": "pH", "Rango orientativo": "6.5 - 8.5"},
+                {"Parámetro": "Turbidez", "Rango orientativo": "<= 5.0 NTU"},
+                {"Parámetro": "Dureza total", "Rango orientativo": "<= 300 mg/L CaCO3"},
+                {"Parámetro": "TDS", "Rango orientativo": "<= 1000 ppm"},
+                {"Parámetro": "Plomo", "Rango orientativo": "<= 0.01 mg/L"},
+                {"Parámetro": "Coliformes", "Rango orientativo": "Ausente / 0 UFC por 100 mL"},
+            ]
+        )
+    )
+    st.caption("La estimación por cámara no sustituye un ensayo microbiológico o de metales acreditado.")
+
+elif tab == "Contacto":
+    st.subheader("Soporte Técnico")
+    st.markdown(
+        f"""
+        <div class="aq-card">
+            <div><b>Canal:</b> [CONFIGURAR_WHATSAPP_O_CORREO]</div>
+            <div style="margin-top:6px;"><b>Última muestra:</b> {readings_df.iloc[-1]["muestra"]} ({readings_df.iloc[-1]["estado"]})</div>
+            <div style="margin-top:6px;"><b>Plan:</b> {plan_label}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.caption("Envía el código de muestra y la referencia de pago si solicitaste el análisis de $2.")
+    
     
