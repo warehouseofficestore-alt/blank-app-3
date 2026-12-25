@@ -508,9 +508,9 @@ elif modo_app == "🎛️ Panel Analítico Completo":
         solids = c_p5.number_input("TDS (ppm)", 0.0, 50000.0, float(base_state["solids"]))
         lead = c_p6.number_input("Plomo Pb (mg/L)", 0.0, 0.5, float(base_state["lead"]), format="%.4f")
 
-        coliformes = st.selectbox(
-            "Coliformes",
-            ["Ausente (0 UFC)", "Presente"],
+                coliformes = st.selectbox(
+                    "Coliformes",
+                    ["Ausente (0 UFC)", "Presente"],
             index=0 if base_state["coliformes"] == "Ausente (0 UFC)" else 1,
                 )
         
