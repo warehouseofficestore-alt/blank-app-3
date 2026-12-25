@@ -493,26 +493,10 @@ elif modo_app == "📸 Visión de Campo (Espectral)":
 
         st.markdown("### Perfil Espectroscopico Extraido")
         st.line_chart(df_espectro.set_index("Longitud de Onda (nm)"), height=300)
-
-elif modo_app == "🎛️ Panel Analítico Completo":
-    origenes = ["Agua Potable", "Piscina", "Tanque", "Industrial"]
-    with st.container(border=True):
-                st.subheader("Panel Integral de Parametros Fisico-Quimicos")
+# Ejemplo con 8 espacios (dentro de una seccion/tab/bloque)
+        st.subheader("Panel Integral de Parametros Fisico-Quimicos")
         c_p1, c_p2, c_p3 = st.columns(3)
         tipo_fuente = c_p1.selectbox("Origen", origenes, index=origenes.index(base_state["origen"]))
         ph = c_p2.slider("pH", 0.0, 14.0, float(base_state["ph"]))
         turbidity = c_p3.slider("Turbidez (NTU)", 0.0, 10.0, float(base_state["turbidity"]))
-
-        c_p4, c_p5, c_p6 = st.columns(3)
-        hardness = c_p4.number_input("Dureza (mg/L)", 0.0, 500.0, float(base_state["hardness"]))
-        solids = c_p5.number_input("TDS (ppm)", 0.0, 50000.0, float(base_state["solids"]))
-        lead = c_p6.number_input("Plomo Pb (mg/L)", 0.0, 0.5, float(base_state["lead"]), format="%.4f")
-
-        coliformes = st.selectbox(
-            "Coliformes",
-            ["Ausente (0 UFC)", "Presente"],
-            index=0 if base_state["coliformes"] == "Ausente (0 UFC)" else 1,
-        )
-        
-
         
