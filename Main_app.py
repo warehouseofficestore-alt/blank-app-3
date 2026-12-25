@@ -458,13 +458,9 @@ elif current_module == "Analitica":
             if st.button("Registrar pago y habilitar reporte ($2)", use_container_width=True, type="primary"):
                 clean
             if current_module == "Normas":
-                try:
-                    from normas_vista import 
-             mostrar_normas
-                     mostrar_normas()
-                 except Exception as e:
-                     st.error(f"Error cargando 
-             Normas: {e}")
+    from normas_vista import mostrar_normas
+    mostrar_normas()
+
         
         
     
