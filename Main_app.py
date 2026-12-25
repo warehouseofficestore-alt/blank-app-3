@@ -75,7 +75,6 @@ def build_detailed_report_card(row: pd.Series, ref_code: str) -> bytes:
     img = Image.new("RGB", (width, height), (11, 25, 44))
     draw = ImageDraw.Draw(img)
 
-    # Franja superior y borde
     draw.rectangle([0, 0, width, 110], fill=(17, 42, 70))
     draw.rectangle([0, 0, 12, height], fill=(0, 212, 255))
 
@@ -88,13 +87,11 @@ def build_detailed_report_card(row: pd.Series, ref_code: str) -> bytes:
     draw.rounded_rectangle([680, 32, 860, 78], radius=16, fill=badge_bg)
     draw.text((732, 46), estado, fill=badge_fg)
 
-    # Caja de muestra
     draw.rounded_rectangle([34, 134, 866, 212], radius=14, fill=(22, 27, 34), outline=(48, 54, 61))
     calib = "Ref. blanca calibrada" if bool(row["calibrada"]) else "Demo / Sin ref. blanca"
     draw.text((54, 152), f"Muestra: {row['muestra']}", fill=(248, 250, 252))
     draw.text((54, 180), f"Calibracion: {calib}   |   Ref. Pago: {ref_code}", fill=(148, 163, 184))
 
-    # Grilla de parametros
     params = [
         ("pH", f"{row['ph']}"),
         ("Turbidez", f"{row['turbidez']} NTU"),
@@ -112,7 +109,6 @@ def build_detailed_report_card(row: pd.Series, ref_code: str) -> bytes:
         draw.text((x + 18, y + 16), lbl, fill=(148, 163, 184))
         draw.text((x + 18, y + 48), val, fill=(248, 250, 252))
 
-    # Accion recomendada
     draw.rounded_rectangle([34, 458, 866, 548], radius=14, fill=(15, 23, 42), outline=(51, 65, 85))
     draw.text((54, 476), "Accion recomendada:", fill=(158, 197, 254))
     accion_txt = str(row["accion"])
@@ -469,8 +465,9 @@ elif current_module == "Analitica":
 
             ref = st.text_input("Referencia de pago", placeholder="Ej. REF-2026-8841", key="report_pay_ref")
             if st.button("Registrar pago y habilitar reporte ($2)", use_container_width=True, type="primary"):
-                clean_ref =
-        
+                clean_ref = (ref or "").strip()
+                if len(clean_ref) >= 6:
+                    if clean_ref not in st.
         
     
                 
