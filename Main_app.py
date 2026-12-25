@@ -4,7 +4,16 @@ import email
 import imaplib
 import io
 from urllib.parse import quote
-import matplotlib.pyplot as plt
+from PIL import Image, ImageDraw
+
+try:
+    import matplotlib.pyplot as plt
+
+    HAS_MATPLOTLIB = True
+except ModuleNotFoundError:
+    plt = None
+    HAS_MATPLOTLIB = False
+    
 import numpy as np
 import pandas as pd
 from PIL import Image
