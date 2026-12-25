@@ -43,19 +43,23 @@ if "payment_refs" not in st.session_state:
     st.session_state.payment_refs = []
 if "active_module" not in st.session_state or st.session_state.active_module not in MODULES:
     st.session_state.active_module = "Inicio"
+if "selected_sample_name" not in st.session_state:
+    st.session_state.selected_sample_name = None
 
 
-def go_to(module_name: str):
+def go_to(module_name: str, sample_name: str | None = None):
     if module_name in MODULES:
+        if sample_name is not None:
+            st.session_state.selected_sample_name = sample_name
         st.session_state.active_module = module_name
-        st.session_state["nav_selector"] = module_name
+        st.session_state["nav_menu"] = module_name
         st.rerun()
 
 
 st.markdown(
     """
     <style>
-    .block-container { padding-top: 2.2rem; padding-bottom: 4.5rem; max-width: 720px; }
+    .block-container { padding-top: 2.3rem; padding-bottom: 4.5rem; max-width: 720px; }
     .aq-header {
         padding: 14px 16px;
         border-radius: 14px;
@@ -101,13 +105,13 @@ st.markdown(
     }
     .aq-pm {
         background: #0f172a;
-        border: 1px dashed #334155;
+        border: 1px solid #334155;
         border-radius: 10px;
         padding: 10px 12px;
         margin: 8px 0 10px 0;
-        font-size: 12px;
+        font-size: 12.5px;
         color: #cbd5e1;
-        line-height: 1.45;
+        line-height: 1.5;
     }
     .aq-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .aq-ok { background: #123c2a; color: #4ade80; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
@@ -126,17 +130,18 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-if "nav_selector" not in st.session_state:
-    st.session_state["nav_selector"] = st.session_state.active_module
+# Pestana desplegable de modulos (sincronizada)
+if "nav_menu" not in st.session_state:
+    st.session_state["nav_menu"] = st.session_state.active_module
 
-selected_nav = st.selectbox(
-    "Indice de modulos",
+selected_menu = st.selectbox(
+    "Menu de modulos",
     MODULES,
-    key="nav_selector",
+    key="nav_menu",
     label_visibility="collapsed",
 )
-if selected_nav != st.session_state.active_module:
-    st.session_state.active_module = selected_nav
+if selected_menu != st.session_state.active_module:
+    st.session_state.active_module = selected_menu
 
 current_module = st.session_state.active_module
 
@@ -144,32 +149,49 @@ readings_df = pd.DataFrame(st.session_state.readings)
 total_count = len(readings_df)
 aptas_count = int((readings_df["estado"] == "APTO").sum()) if total_count else 0
 alertas_count = int((readings_df["estado"] == "ALERTA").sum()) if total_count else 0
+plan_estado = "PRO PENDIENTE" if st.session_state.pro_unlocked else "BASICO"
 
 
-def render_module_top_bar(title: str):
-    col_t, col_b = st.columns([3, 1.2])
-    with col_t:
+def render_module_nav(title: str, next_module: str | None = None, next_label: str = "Siguiente"):
+    cols = st.columns([2.6, 1.2, 1.2] if next_module else [3.4, 1.4])
+    with cols[0]:
         st.subheader(title)
-    with col_b:
+    with cols[1]:
         if st.button("Inicio", use_container_width=True, key="home_" + title):
             go_to("Inicio")
+    if next_module:
+        with cols[2]:
+            if st.button(next_label, use_container_width=True, key="next_" + title):
+                go_to(next_module)
 
 
+# -------------------- PAGINA 1: INICIO --------------------
 if current_module == "Inicio":
-    st.subheader("Modulos del Laboratorio")
+    st.subheader("Resumen de Certificacion")
+
     kpi_html = (
         '<div class="aq-kpi-grid">'
         '<div class="aq-kpi"><div class="aq-kpi-val">' + str(total_count) + '</div><div class="aq-kpi-lbl">Muestras</div></div>'
         '<div class="aq-kpi"><div class="aq-kpi-val">' + str(aptas_count) + '</div><div class="aq-kpi-lbl">Aptas</div></div>'
-        '<div class="aq-kpi"><div class="aq-kpi-val">' + str(alertas_count) + '</div><div class="aq-kpi-lbl">En Alerta</div></div>'
+        '<div class="aq-kpi"><div class="aq-kpi-val">' + str(alertas_count) + '</div><div class="aq-kpi-lbl">Alertas</div></div>'
         "</div>"
     )
     st.markdown(kpi_html, unsafe_allow_html=True)
 
+    st.markdown(
+        '<div class="aq-card"><div class="aq-row"><b>Estado de plan</b><span class="aq-muted">'
+        + plan_estado
+        + "</span></div>"
+        '<div style="font-size:12px;color:#94a3b8;margin-top:4px;">'
+        "Las muestras marcadas como (Demo) son de referencia hasta guardar una captura en Espectral."
+        "</div></div>",
+        unsafe_allow_html=True,
+    )
+
     modulos_info = [
-        ("Espectral", "Captura", "Foto de muestra o tira reactiva con control de luz y referencia blanca."),
-        ("Analitica", "Historial y Reporte", "Resultados, alertas sanitarias, resumen gratis y reporte detallado ($2)."),
-        ("Normas", "Referencia", "Umbrales orientativos de pH, turbidez, dureza, TDS, plomo y coliformes."),
+        ("Espectral", "Captura", "Calibra con luz difusa y referencia blanca para estimar pH y turbidez."),
+        ("Analitica", "Historial y Reporte", "Revisa muestras, alertas, resumen gratuito y reporte detallado ($2)."),
+        ("Normas", "Referencia", "Consulta los umbrales orientativos para validar cada lectura."),
     ]
     for name, tag, desc in modulos_info:
         card_html = (
@@ -179,11 +201,12 @@ if current_module == "Inicio":
             "</div>"
         )
         st.markdown(card_html, unsafe_allow_html=True)
-        if st.button("Abrir " + name, use_container_width=True, key="open_" + name):
+        if st.button("Ir a " + name, use_container_width=True, key="open_" + name):
             go_to(name)
 
+# -------------------- PAGINA 2: ESPECTRAL --------------------
 elif current_module == "Espectral":
-    render_module_top_bar("Modulo Espectral")
+    render_module_nav("Modulo Espectral", next_module="Analitica", next_label="Analitica")
 
     sample_id = st.text_input("Codigo de muestra", value=f"M-{total_count + 1:02d}")
     ref_white = st.checkbox("Foto tomada con referencia blanca e iluminacion difusa", value=False)
@@ -251,10 +274,11 @@ elif current_module == "Espectral":
             )
             st.markdown(res_html, unsafe_allow_html=True)
 
-            if st.button("Guardar lectura en Analitica", use_container_width=True, type="primary"):
+            clean_sample = sample_id.strip() or f"M-{total_count + 1:02d}"
+            if st.button("Guardar lectura y abrir Analitica", use_container_width=True, type="primary"):
                 st.session_state.readings.append(
                     {
-                        "muestra": sample_id.strip() or f"M-{total_count + 1:02d}",
+                        "muestra": clean_sample,
                         "ph": ph_est,
                         "turbidez": turb_est,
                         "dureza": float(dureza_in),
@@ -266,14 +290,18 @@ elif current_module == "Espectral":
                         "accion": accion_est,
                     }
                 )
-                go_to("Analitica")
+                go_to("Analitica", sample_name=clean_sample)
         except Exception as exc:
             st.error("No se pudo leer la imagen: " + str(exc))
     else:
         st.caption("Sube una captura para calcular metricas opticas preliminares.")
 
+    if st.button("Consultar Normas de referencia", use_container_width=True):
+        go_to("Normas")
+
+# -------------------- PAGINA 3: ANALITICA --------------------
 elif current_module == "Analitica":
-    render_module_top_bar("Modulo Analitica")
+    render_module_nav("Modulo Analitica", next_module="Normas", next_label="Normas")
 
     filtro = st.radio("Filtrar por estado", ["Todos", "APTO", "ALERTA"], horizontal=True)
     filtered = readings_df if filtro == "Todos" else readings_df[readings_df["estado"] == filtro]
@@ -301,7 +329,10 @@ elif current_module == "Analitica":
 
         st.divider()
         st.markdown("### Reporte Exportable")
-        selected_name = st.selectbox("Selecciona una muestra para el reporte", filtered["muestra"].tolist())
+        names = filtered["muestra"].tolist()
+        default_idx = names.index(st.session_state.selected_sample_name) if st.session_state.selected_sample_name in names else 0
+        selected_name = st.selectbox("Selecciona una muestra para el reporte", names, index=default_idx)
+        st.session_state.selected_sample_name = selected_name
         sel_row = filtered[filtered["muestra"] == selected_name].iloc[0]
 
         resumen_basico = (
@@ -321,16 +352,18 @@ elif current_module == "Analitica":
             use_container_width=True,
         )
 
-        with st.expander("Generar Reporte Detallado en Imagen ($2)", expanded=False):
+        with st.expander("Reporte Detallado en Imagen ($2) - Pago Movil", expanded=False):
             st.caption("El resumen basico es gratuito. Para el reporte detallado en imagen, realiza el Pago Movil y registra la referencia.")
             pm_banco = st.secrets.get("PAGOMOVIL_BANCO", "[CONFIGURAR_BANCO]") if hasattr(st, "secrets") else "[CONFIGURAR_BANCO]"
-            pm_tel = st.secrets.get("PAGOMOVIL_TELEFONO", "[CONFIGURAR_TELEFONO]") if hasattr(st, "secrets") else "[CONFIGURAR_TELEFONO]"
-            pm_ci = st.secrets.get("PAGOMOVIL_CI", "V 7.128.648") if hasattr(st, "secrets") else "V 7.128.648"
+            pm_cedula = st.secrets.get("PAGOMOVIL_CEDULA", "V 7.128.648") if hasattr(st, "secrets") else "V 7.128.648"
+            pm_telefono = st.secrets.get("PAGOMOVIL_TELEFONO", "[CONFIGURAR_TELEFONO]") if hasattr(st, "secrets") else "[CONFIGURAR_TELEFONO]"
 
             pm_html = (
                 '<div class="aq-pm">'
-                "<b>Datos de Pago Movil (discreto):</b><br>"
-                "Banco: <b>" + str(pm_banco) + "</b> · Telefono: <b>" + str(pm_tel) + "</b> · Titular: <b>" + str(pm_ci) + "</b>"
+                "<b>Pago Movil:</b><br>"
+                "Banco: <b>" + str(pm_banco) + "</b><br>"
+                "Cedula: <b>" + str(pm_cedula) + "</b><br>"
+                "Telefono: <b>" + str(pm_telefono) + "</b>"
                 "</div>"
             )
             st.markdown(pm_html, unsafe_allow_html=True)
@@ -358,8 +391,9 @@ elif current_module == "Analitica":
             else:
                 st.info("Bloqueado: registra una referencia de pago valida para habilitar el envio del reporte detallado.")
 
+# -------------------- PAGINA 4: NORMAS --------------------
 elif current_module == "Normas":
-    render_module_top_bar("Modulo Normas")
+    render_module_nav("Modulo Normas", next_module="Espectral", next_label="Espectral")
 
     st.table(
         pd.DataFrame(
@@ -374,6 +408,9 @@ elif current_module == "Normas":
         )
     )
     st.caption("La estimacion por camara no sustituye un ensayo microbiologico o de metales acreditado.")
+    if st.button("Volver a Analitica", use_container_width=True):
+        go_to("Analitica")
+        
     
                 
         
