@@ -33,7 +33,7 @@ DEFAULT_READINGS = [
     },
 ]
 
-MODULES = ["Inicio", "Espectral", "Analítica", "Normas"]
+MODULES = ["Inicio", "Espectral", "Analitica", "Normas"]
 
 if "readings" not in st.session_state:
     st.session_state.readings = [dict(r) for r in DEFAULT_READINGS]
@@ -114,11 +114,15 @@ st.markdown(
     .aq-warn { background: #421914; color: #f87171; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .aq-muted { background: #1f2937; color: #9ca3af; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
     </style>
-    <div class="aq-header">
-      <div class="aq-title">AQUACHECK // ADVANCED LAB</div>
-      <p class="aq-sub">Certificación hídrica con perfil bacteriológico y espectroscopia</p>
-    </div>
     """,
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    '<div class="aq-header">'
+    '<div class="aq-title">AQUACHECK // ADVANCED LAB</div>'
+    '<p class="aq-sub">Certificacion hidrica con perfil bacteriologico y espectroscopia</p>'
+    "</div>",
     unsafe_allow_html=True,
 )
 
@@ -126,7 +130,7 @@ if "nav_selector" not in st.session_state:
     st.session_state["nav_selector"] = st.session_state.active_module
 
 selected_nav = st.selectbox(
-    "Índice de módulos",
+    "Indice de modulos",
     MODULES,
     key="nav_selector",
     label_visibility="collapsed",
@@ -147,48 +151,42 @@ def render_module_top_bar(title: str):
     with col_t:
         st.subheader(title)
     with col_b:
-        if st.button("Inicio", use_container_width=True, key=f"home_{title}"):
+        if st.button("Inicio", use_container_width=True, key="home_" + title):
             go_to("Inicio")
 
 
-# -------------------- PÁGINA 1: INICIO --------------------
 if current_module == "Inicio":
-    st.subheader("Módulos del Laboratorio")
-    st.markdown(
-        f"""
-        <div class="aq-kpi-grid">
-          <div class="aq-kpi"><div class="aq-kpi-val">{total_count}</div><div class="aq-kpi-lbl">Muestras</div></div>
-          <div class="aq-kpi"><div class="aq-kpi-val">{aptas_count}</div><div class="aq-kpi-lbl">Aptas</div></div>
-          <div class="aq-kpi"><div class="aq-kpi-val">{alertas_count}</div><div class="aq-kpi-lbl">En Alerta</div></div>
-        </div>
-        """,
-        unsafe_allow_html=True,
+    st.subheader("Modulos del Laboratorio")
+    kpi_html = (
+        '<div class="aq-kpi-grid">'
+        '<div class="aq-kpi"><div class="aq-kpi-val">' + str(total_count) + '</div><div class="aq-kpi-lbl">Muestras</div></div>'
+        '<div class="aq-kpi"><div class="aq-kpi-val">' + str(aptas_count) + '</div><div class="aq-kpi-lbl">Aptas</div></div>'
+        '<div class="aq-kpi"><div class="aq-kpi-val">' + str(alertas_count) + '</div><div class="aq-kpi-lbl">En Alerta</div></div>'
+        "</div>"
     )
+    st.markdown(kpi_html, unsafe_allow_html=True)
 
     modulos_info = [
         ("Espectral", "Captura", "Foto de muestra o tira reactiva con control de luz y referencia blanca."),
-        ("Analítica", "Historial y Reporte", "Resultados, alertas sanitarias, resumen gratis y reporte detallado ($2)."),
+        ("Analitica", "Historial y Reporte", "Resultados, alertas sanitarias, resumen gratis y reporte detallado ($2)."),
         ("Normas", "Referencia", "Umbrales orientativos de pH, turbidez, dureza, TDS, plomo y coliformes."),
     ]
     for name, tag, desc in modulos_info:
-        st.markdown(
-            f"""
-            <div class="aq-card">
-              <div class="aq-row"><b>Módulo {name}</b><span class="aq-muted">{tag}</span></div>
-              <div style="font-size:12.5px;color:#94a3b8;margin-top:4px;">{desc}</div>
-            </div>
-            """,
-            unsafe_allow_html=True,
+        card_html = (
+            '<div class="aq-card">'
+            '<div class="aq-row"><b>Modulo ' + name + '</b><span class="aq-muted">' + tag + "</span></div>"
+            '<div style="font-size:12.5px;color:#94a3b8;margin-top:4px;">' + desc + "</div>"
+            "</div>"
         )
-        if st.button(f"Abrir {name}", use_container_width=True, key=f"open_{name}"):
+        st.markdown(card_html, unsafe_allow_html=True)
+        if st.button("Abrir " + name, use_container_width=True, key="open_" + name):
             go_to(name)
 
-# -------------------- PÁGINA 2: ESPECTRAL --------------------
 elif current_module == "Espectral":
-    render_module_top_bar("Módulo Espectral")
+    render_module_top_bar("Modulo Espectral")
 
-    sample_id = st.text_input("Código de muestra", value=f"M-{total_count + 1:02d}")
-    ref_white = st.checkbox("Foto tomada con referencia blanca e iluminación difusa", value=False)
+    sample_id = st.text_input("Codigo de muestra", value=f"M-{total_count + 1:02d}")
+    ref_white = st.checkbox("Foto tomada con referencia blanca e iluminacion difusa", value=False)
 
     col_a, col_b = st.columns(2)
     with col_a:
@@ -207,19 +205,18 @@ elif current_module == "Espectral":
             mean_rgb = arr.mean(axis=(0, 1))
             brightness = float(mean_rgb.mean())
 
-            st.image(image, caption=f"Vista previa: {sample_id}", use_container_width=True)
-            st.markdown(
-                f"""
-                <div class="aq-card">
-                  <div class="aq-row"><span>Brillo promedio</span><b>{brightness:.1f} / 255</b></div>
-                  <div class="aq-row"><span>Canal R / G / B</span><b>{mean_rgb[0]:.0f} / {mean_rgb[1]:.0f} / {mean_rgb[2]:.0f}</b></div>
-                </div>
-                """,
-                unsafe_allow_html=True,
+            st.image(image, caption="Vista previa: " + sample_id, use_container_width=True)
+            rgb_html = (
+                '<div class="aq-card">'
+                '<div class="aq-row"><span>Brillo promedio</span><b>' + f"{brightness:.1f} / 255" + "</b></div>"
+                '<div class="aq-row"><span>Canal R / G / B</span><b>'
+                + f"{mean_rgb[0]:.0f} / {mean_rgb[1]:.0f} / {mean_rgb[2]:.0f}"
+                + "</b></div></div>"
             )
+            st.markdown(rgb_html, unsafe_allow_html=True)
 
             if brightness < 45 or brightness > 235:
-                st.warning("Iluminación fuera de rango. Repite la foto con luz difusa para evitar sesgos.")
+                st.warning("Iluminacion fuera de rango. Repite la foto con luz difusa para evitar sesgos.")
 
             ph_est = round(float(np.clip(7.2 + (mean_rgb[1] - mean_rgb[0]) * 0.015, 5.5, 8.8)), 1)
             turb_est = round(float(np.clip((255.0 - brightness) * 0.04, 0.2, 12.0)), 1)
@@ -235,14 +232,149 @@ elif current_module == "Espectral":
             )
             estado_est = "APTO" if dentro_norma else "ALERTA"
             accion_est = (
-                "Parámetros preliminares dentro de rango."
+                "Parametros preliminares dentro de rango."
                 if estado_est == "APTO"
-                else "Verificar referencia blanca, corregir parámetros fuera de rango y confirmar microbiología."
+                else "Verificar referencia blanca, corregir parametros fuera de rango y confirmar microbiologia."
             )
 
-            st.markdown(
-                f"""
-                <div class="
+            badge_cls = "aq-ok" if estado_est == "APTO" else "aq-warn"
+            res_html = (
+                '<div class="aq-card">'
+                '<div class="aq-row"><b>Resultado preliminar</b><span class="' + badge_cls + '">' + estado_est + "</span></div>"
+                '<div style="font-size:13px;color:#c9d1d9;margin-top:4px;">pH est.: <b>'
+                + str(ph_est)
+                + "</b> | Turbidez est.: <b>"
+                + str(turb_est)
+                + ' NTU</b></div>'
+                '<div style="font-size:12px;color:#9ec5fe;margin-top:4px;">' + accion_est + "</div>"
+                "</div>"
+            )
+            st.markdown(res_html, unsafe_allow_html=True)
+
+            if st.button("Guardar lectura en Analitica", use_container_width=True, type="primary"):
+                st.session_state.readings.append(
+                    {
+                        "muestra": sample_id.strip() or f"M-{total_count + 1:02d}",
+                        "ph": ph_est,
+                        "turbidez": turb_est,
+                        "dureza": float(dureza_in),
+                        "tds": float(tds_in),
+                        "plomo": float(plomo_in),
+                        "coliformes": coliformes_in,
+                        "estado": estado_est,
+                        "calibrada": bool(ref_white),
+                        "accion": accion_est,
+                    }
+                )
+                go_to("Analitica")
+        except Exception as exc:
+            st.error("No se pudo leer la imagen: " + str(exc))
+    else:
+        st.caption("Sube una captura para calcular metricas opticas preliminares.")
+
+elif current_module == "Analitica":
+    render_module_top_bar("Modulo Analitica")
+
+    filtro = st.radio("Filtrar por estado", ["Todos", "APTO", "ALERTA"], horizontal=True)
+    filtered = readings_df if filtro == "Todos" else readings_df[readings_df["estado"] == filtro]
+
+    if filtered.empty:
+        st.warning("No hay muestras para el filtro seleccionado.")
+    else:
+        for _, row in filtered.iterrows():
+            badge = "aq-ok" if row["estado"] == "APTO" else "aq-warn"
+            calib_txt = "Calibracion: Ref. blanca" if row["calibrada"] else "Calibracion: Demo / Sin ref."
+            item_html = (
+                '<div class="aq-card">'
+                '<div class="aq-row"><b>' + str(row["muestra"]) + '</b><span class="' + badge + '">' + str(row["estado"]) + "</span></div>"
+                '<div style="margin-top:4px;font-size:13px;color:#c9d1d9;">'
+                "pH: <b>" + str(row["ph"]) + "</b> | Turbidez: <b>" + str(row["turbidez"]) + " NTU</b> | Dureza: <b>" + str(row["dureza"]) + " mg/L</b>"
+                "</div>"
+                '<div style="margin-top:4px;font-size:13px;color:#c9d1d9;">'
+                "TDS: <b>" + str(row["tds"]) + " ppm</b> | Plomo: <b>" + str(row["plomo"]) + " mg/L</b> | Coliformes: <b>" + str(row["coliformes"]) + "</b>"
+                "</div>"
+                '<div style="margin-top:6px;font-size:12px;color:#9ec5fe;">' + str(row["accion"]) + "</div>"
+                '<div style="margin-top:4px;font-size:11px;color:#8b949e;">' + calib_txt + "</div>"
+                "</div>"
+            )
+            st.markdown(item_html, unsafe_allow_html=True)
+
+        st.divider()
+        st.markdown("### Reporte Exportable")
+        selected_name = st.selectbox("Selecciona una muestra para el reporte", filtered["muestra"].tolist())
+        sel_row = filtered[filtered["muestra"] == selected_name].iloc[0]
+
+        resumen_basico = (
+            "AQUACHECK // RESUMEN BASICO\n"
+            f"Muestra: {sel_row['muestra']} | Estado: {sel_row['estado']}\n"
+            f"pH: {sel_row['ph']} | Turbidez: {sel_row['turbidez']} NTU\n"
+            f"Dureza: {sel_row['dureza']} mg/L | TDS: {sel_row['tds']} ppm\n"
+            f"Plomo: {sel_row['plomo']} mg/L | Coliformes: {sel_row['coliformes']}\n"
+            f"Accion: {sel_row['accion']}"
+        )
+        st.code(resumen_basico, language="text")
+        st.download_button(
+            "Descargar resumen basico (.txt)",
+            data=resumen_basico.encode("utf-8"),
+            file_name=str(sel_row["muestra"]).replace(" ", "_") + "_resumen.txt",
+            mime="text/plain",
+            use_container_width=True,
+        )
+
+        with st.expander("Generar Reporte Detallado en Imagen ($2)", expanded=False):
+            st.caption("El resumen basico es gratuito. Para el reporte detallado en imagen, realiza el Pago Movil y registra la referencia.")
+            pm_banco = st.secrets.get("PAGOMOVIL_BANCO", "[CONFIGURAR_BANCO]") if hasattr(st, "secrets") else "[CONFIGURAR_BANCO]"
+            pm_tel = st.secrets.get("PAGOMOVIL_TELEFONO", "[CONFIGURAR_TELEFONO]") if hasattr(st, "secrets") else "[CONFIGURAR_TELEFONO]"
+            pm_ci = st.secrets.get("PAGOMOVIL_CI", "V 7.128.648") if hasattr(st, "secrets") else "V 7.128.648"
+
+            pm_html = (
+                '<div class="aq-pm">'
+                "<b>Datos de Pago Movil (discreto):</b><br>"
+                "Banco: <b>" + str(pm_banco) + "</b> · Telefono: <b>" + str(pm_tel) + "</b> · Titular: <b>" + str(pm_ci) + "</b>"
+                "</div>"
+            )
+            st.markdown(pm_html, unsafe_allow_html=True)
+
+            ref = st.text_input("Referencia de pago", placeholder="Ej. REF-2026-8841", key="report_pay_ref")
+            if st.button("Registrar pago y habilitar reporte ($2)", use_container_width=True, type="primary"):
+                clean_ref = (ref or "").strip()
+                if len(clean_ref) >= 6:
+                    if clean_ref not in st.session_state.payment_refs:
+                        st.session_state.payment_refs.append(clean_ref)
+                    st.session_state.pro_unlocked = True
+                    st.success("Referencia " + clean_ref + " registrada en revision manual. Reporte detallado habilitado.")
+                else:
+                    st.error("Ingresa una referencia valida de al menos 6 caracteres.")
+
+            if st.session_state.pro_unlocked and st.session_state.payment_refs:
+                ultima_ref = st.session_state.payment_refs[-1]
+                wa_text = (
+                    resumen_basico
+                    + "\nSolicitud: Reporte detallado en imagen ($2)\nRef. Pago Movil: "
+                    + ultima_ref
+                )
+                wa_url = "https://wa.me/?text=" + urllib.parse.quote(wa_text)
+                st.link_button("Enviar reporte detallado por WhatsApp", wa_url, use_container_width=True)
+            else:
+                st.info("Bloqueado: registra una referencia de pago valida para habilitar el envio del reporte detallado.")
+
+elif current_module == "Normas":
+    render_module_top_bar("Modulo Normas")
+
+    st.table(
+        pd.DataFrame(
+            [
+                {"Parametro": "pH", "Rango orientativo": "6.5 - 8.5"},
+                {"Parametro": "Turbidez", "Rango orientativo": "<= 5.0 NTU"},
+                {"Parametro": "Dureza total", "Rango orientativo": "<= 300 mg/L CaCO3"},
+                {"Parametro": "TDS", "Rango orientativo": "<= 1000 ppm"},
+                {"Parametro": "Plomo", "Rango orientativo": "<= 0.01 mg/L"},
+                {"Parametro": "Coliformes", "Rango orientativo": "Ausente / 0 UFC por 100 mL"},
+            ]
+        )
+    )
+    st.caption("La estimacion por camara no sustituye un ensayo microbiologico o de metales acreditado.")
+    
                 
         
 
