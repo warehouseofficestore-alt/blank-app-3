@@ -33,37 +33,63 @@ DEFAULT_READINGS = [
     },
 ]
 
+MODULES = ["Inicio", "Espectral", "Analítica", "Normas"]
+
 if "readings" not in st.session_state:
     st.session_state.readings = [dict(r) for r in DEFAULT_READINGS]
-
 if "pro_unlocked" not in st.session_state:
     st.session_state.pro_unlocked = False
-
 if "payment_refs" not in st.session_state:
     st.session_state.payment_refs = []
-
-if "active_module" not in st.session_state:
+if "active_module" not in st.session_state or st.session_state.active_module not in MODULES:
     st.session_state.active_module = "Inicio"
+
+
+def go_to(module_name: str):
+    if module_name in MODULES:
+        st.session_state.active_module = module_name
+        st.session_state["nav_selector"] = module_name
+        st.rerun()
+
 
 st.markdown(
     """
     <style>
-    .block-container { padding-top: 2.0rem; padding-bottom: 4.5rem; }
+    .block-container { padding-top: 1.6rem; padding-bottom: 4.5rem; max-width: 720px; }
     .aq-header {
-        padding: 15px 16px;
+        padding: 14px 16px;
         border-radius: 14px;
         background: linear-gradient(135deg, #0b192c, #112a46);
         border-left: 4px solid #00d4ff;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
     }
-    .aq-title { font-size: 19px; font-weight: 800; color: #f8fafc; margin: 0; }
-    .aq-sub { font-size: 12.5px; color: #94a3b8; margin-top: 4px; }
+    .aq-title {
+        font-size: clamp(14px, 4.2vw, 19px);
+        font-weight: 800;
+        color: #f8fafc;
+        margin: 0;
+        letter-spacing: 0.3px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .aq-sub { font-size: 12px; color: #94a3b8; margin-top: 4px; line-height: 1.35; }
     .aq-card {
         background: #161b22;
         border: 1px solid #30363d;
         border-radius: 12px;
         padding: 12px 14px;
         margin-bottom: 10px;
+    }
+    .aq-pm {
+        background: #0f172a;
+        border: 1px dashed #334155;
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin: 8px 0 10px 0;
+        font-size: 12px;
+        color: #cbd5e1;
+        line-height: 1.45;
     }
     .aq-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .aq-ok { background: #123c2a; color: #4ade80; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
@@ -78,18 +104,38 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-MODULES = ["Inicio", "Espectral", "Analítica", "Normas"]
-current_idx = MODULES.index(st.session_state.active_module) if st.session_state.active_module in MODULES else 0
-selected = st.selectbox("Módulo activo", MODULES, index=current_idx, label_visibility="collapsed")
-st.session_state.active_module = selected
+# Índice desplegable sincronizado
+if "nav_selector" not in st.session_state:
+    st.session_state["nav_selector"] = st.session_state.active_module
+
+selected_nav = st.selectbox(
+    "Índice de módulos",
+    MODULES,
+    key="nav_selector",
+    label_visibility="collapsed",
+)
+if selected_nav != st.session_state.active_module:
+    st.session_state.active_module = selected_nav
+
+current_module = st.session_state.active_module
 
 readings_df = pd.DataFrame(st.session_state.readings)
 total_count = len(readings_df)
 aptas_count = int((readings_df["estado"] == "APTO").sum()) if total_count else 0
 alertas_count = int((readings_df["estado"] == "ALERTA").sum()) if total_count else 0
 
-# -------------------- INICIO --------------------
-if selected == "Inicio":
+
+def render_module_top_bar(title: str):
+    col_t, col_b = st.columns([3, 1.3])
+    with col_t:
+        st.subheader(title)
+    with col_b:
+        if st.button("Inicio", use_container_width=True, key=f"home_{title}"):
+            go_to("Inicio")
+
+
+# -------------------- PÁGINA 1: INICIO --------------------
+if current_module == "Inicio":
     st.subheader("Módulos del Laboratorio")
 
     c1, c2, c3 = st.columns(3)
@@ -97,48 +143,28 @@ if selected == "Inicio":
     c2.metric("Aptas", aptas_count)
     c3.metric("En Alerta", alertas_count)
 
-    st.markdown(
-        """
-        <div class="aq-card">
-          <div class="aq-row"><b>1. Módulo Espectral</b><span class="aq-muted">Captura</span></div>
-          <div style="font-size:12.5px;color:#94a3b8;margin-top:4px;">Sube una foto de la muestra o tira reactiva para estimar pH y turbidez con control de iluminación.</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    if st.button("Abrir Espectral", use_container_width=True, key="go_esp"):
-        st.session_state.active_module = "Espectral"
-        st.rerun()
+    modulos_info = [
+        ("Espectral", "Captura", "Foto de muestra o tira reactiva con control de luz y referencia blanca."),
+        ("Analítica", "Historial y Reporte", "Resultados, alertas sanitarias, resumen gratis y reporte detallado ($2)."),
+        ("Normas", "Referencia", "Umbrales orientativos de pH, turbidez, dureza, TDS, plomo y coliformes."),
+    ]
+    for name, tag, desc in modulos_info:
+        st.markdown(
+            f"""
+            <div class="aq-card">
+              <div class="aq-row"><b>Módulo {name}</b><span class="aq-muted">{tag}</span></div>
+              <div style="font-size:12.5px;color:#94a3b8;margin-top:4px;">{desc}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        if st.button(f"Abrir {name}", use_container_width=True, key=f"open_{name}"):
+            go_to(name)
 
-    st.markdown(
-        """
-        <div class="aq-card">
-          <div class="aq-row"><b>2. Módulo Analítica</b><span class="aq-muted">Historial y Reporte</span></div>
-          <div style="font-size:12.5px;color:#94a3b8;margin-top:4px;">Revisa resultados guardados, alertas sanitarias y genera el reporte exportable para WhatsApp.</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    if st.button("Abrir Analítica", use_container_width=True, key="go_ana"):
-        st.session_state.active_module = "Analítica"
-        st.rerun()
+# -------------------- PÁGINA 2: ESPECTRAL --------------------
+elif current_module == "Espectral":
+    render_module_top_bar("Módulo Espectral")
 
-    st.markdown(
-        """
-        <div class="aq-card">
-          <div class="aq-row"><b>3. Módulo Normas</b><span class="aq-muted">Referencia</span></div>
-          <div style="font-size:12.5px;color:#94a3b8;margin-top:4px;">Consulta los rangos orientativos de calidad de agua y criterios de alerta.</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-    if st.button("Abrir Normas", use_container_width=True, key="go_nor"):
-        st.session_state.active_module = "Normas"
-        st.rerun()
-
-# -------------------- ESPECTRAL --------------------
-elif selected == "Espectral":
-    st.subheader("Módulo Espectral")
     sample_id = st.text_input("Código de muestra", value=f"M-{total_count + 1:02d}")
     ref_white = st.checkbox("Foto tomada con referencia blanca e iluminación difusa", value=False)
 
@@ -218,15 +244,16 @@ elif selected == "Espectral":
                         "accion": accion_est,
                     }
                 )
-                st.success("Lectura guardada. Abre Analítica para revisarla y generar el reporte.")
+                go_to("Analítica")
         except Exception as exc:
             st.error(f"No se pudo leer la imagen: {exc}")
     else:
         st.caption("Sube una captura para calcular métricas ópticas preliminares.")
 
-# -------------------- ANALÍTICA + REPORTE (CON PAGO CONDICIONAL) --------------------
-elif selected == "Analítica":
-    st.subheader("Módulo Analítica y Reporte")
+# -------------------- PÁGINA 3: ANALÍTICA + REPORTE --------------------
+elif current_module == "Analítica":
+    render_module_top_bar("Módulo Analítica")
+
     filtro = st.radio("Filtrar por estado", ["Todos", "APTO", "ALERTA"], horizontal=True)
     filtered = readings_df if filtro == "Todos" else readings_df[readings_df["estado"] == filtro]
 
@@ -239,10 +266,7 @@ elif selected == "Analítica":
             st.markdown(
                 f"""
                 <div class="aq-card">
-                  <div class="aq-row">
-                    <b>{row['muestra']}</b>
-                    <span class="{badge}">{row['estado']}</span>
-                  </div>
+                  <div class="aq-row"><b>{row['muestra']}</b><span class="{badge}">{row['estado']}</span></div>
                   <div style="margin-top:4px;font-size:13px;color:#c9d1d9;">
                     pH: <b>{row['ph']}</b> | Turbidez: <b>{row['turbidez']} NTU</b> | Dureza: <b>{row['dureza']} mg/L</b>
                   </div>
@@ -272,30 +296,48 @@ elif selected == "Analítica":
         st.code(resumen_basico, language="text")
 
         with st.expander("Generar Reporte Detallado en Imagen ($2)", expanded=False):
-            st.caption("El resumen básico de arriba es gratuito. El análisis detallado en imagen requiere registrar un comprobante de pago de $2.")
+            st.caption("El resumen básico es gratuito. Para el reporte detallado en imagen, realiza el Pago Móvil y registra la referencia.")
+            pm_banco = st.secrets.get("PAGOMOVIL_BANCO", "[CONFIGURAR_BANCO]") if hasattr(st, "secrets") else "[CONFIGURAR_BANCO]"
+            pm_tel = st.secrets.get("PAGOMOVIL_TELEFONO", "[CONFIGURAR_TELEFONO]") if hasattr(st, "secrets") else "[CONFIGURAR_TELEFONO]"
+            pm_ci = st.secrets.get("PAGOMOVIL_CI", "V 7.128.648") if hasattr(st, "secrets") else "V 7.128.648"
+
+            st.markdown(
+                f"""
+                <div class="aq-pm">
+                  <b>Datos de Pago Móvil (discreto):</b><br>
+                  Banco: <b>{pm_banco}</b> · Teléfono: <b>{pm_tel}</b> · Titular: <b>{pm_ci}</b>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
             ref = st.text_input("Referencia de pago", placeholder="Ej. REF-2026-8841", key="report_pay_ref")
-            if st.button("Registrar pago y desbloquear reporte ($2)", use_container_width=True, type="primary"):
+            if st.button("Registrar pago y habilitar reporte ($2)", use_container_width=True, type="primary"):
                 clean_ref = (ref or "").strip()
                 if len(clean_ref) >= 6:
                     if clean_ref not in st.session_state.payment_refs:
                         st.session_state.payment_refs.append(clean_ref)
                     st.session_state.pro_unlocked = True
-                    st.success(f"Referencia {clean_ref} registrada en revisión manual. Solicitud de reporte detallado habilitada.")
+                    st.success(f"Referencia {clean_ref} registrada en revisión manual. Reporte detallado habilitado.")
                 else:
                     st.error("Ingresa una referencia válida de al menos 6 caracteres.")
 
-            if st.session_state.pro_unlocked:
+            if st.session_state.pro_unlocked and st.session_state.payment_refs:
+                ultima_ref = st.session_state.payment_refs[-1]
                 wa_text = (
                     f"{resumen_basico}\n"
-                    f"Solicitud: Análisis detallado en imagen ($2)\n"
-                    f"Referencia: {st.session_state.payment_refs[-1] if st.session_state.payment_refs else 'N/A'}"
+                    f"Solicitud: Reporte detallado en imagen ($2)\n"
+                    f"Ref. Pago Móvil: {ultima_ref}"
                 )
                 wa_url = "https://wa.me/?text=" + urllib.parse.quote(wa_text)
-                st.link_button("Enviar solicitud y reporte por WhatsApp", wa_url, use_container_width=True)
+                st.link_button("Enviar reporte detallado por WhatsApp", wa_url, use_container_width=True)
+            else:
+                st.info("Bloqueado: registra una referencia de pago válida para habilitar el envío del reporte detallado.")
 
-# -------------------- NORMAS --------------------
-elif selected == "Normas":
-    st.subheader("Módulo Normas y Umbrales de Referencia")
+# -------------------- PÁGINA 4: NORMAS --------------------
+elif current_module == "Normas":
+    render_module_top_bar("Módulo Normas")
+
     st.table(
         pd.DataFrame(
             [
@@ -309,6 +351,8 @@ elif selected == "Normas":
         )
     )
     st.caption("La estimación por cámara no sustituye un ensayo microbiológico o de metales acreditado.")
+    
+            
     
     
     
