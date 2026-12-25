@@ -4,7 +4,10 @@ import email
 import imaplib
 import io
 from urllib.parse import quote
+import numpy as np
+import pandas as pd
 from PIL import Image, ImageDraw
+import streamlit as st
 
 try:
     import matplotlib.pyplot as plt
@@ -13,11 +16,6 @@ try:
 except ModuleNotFoundError:
     plt = None
     HAS_MATPLOTLIB = False
-    
-import numpy as np
-import pandas as pd
-from PIL import Image
-import streamlit as st
 
 CUENTA_PROVINCIAL = "01080071430101392896"
 TITULAR_PROVINCIAL = "RICHARD VALDEZ PEREIRA / VALDEZ INVERSIONES"
@@ -44,32 +42,38 @@ st.set_page_config(
     page_title="AquaCheck Pro - Laboratorio Avanzado",
     page_icon="💧",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 st.markdown(
     """
     <style>
+    .stApp {
+        background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
+        color: #e6edf3;
+    }
     .ac-hero {
         padding: 18px 22px;
-        border-radius: 18px;
-        background: linear-gradient(125deg, rgba(14, 165, 233, 0.16), rgba(99, 102, 241, 0.14));
-        border: 1px solid rgba(56, 189, 248, 0.35);
+        border-radius: 16px;
+        background: linear-gradient(125deg, rgba(0, 240, 255, 0.14), rgba(112, 0, 255, 0.16));
+        border: 1px solid rgba(0, 240, 255, 0.35);
         margin-bottom: 14px;
     }
     .ac-title {
-        font-size: clamp(1.45rem, 3.6vw, 2.5rem);
+        font-size: clamp(1.4rem, 3.6vw, 2.35rem);
         font-weight: 900;
-        letter-spacing: 0.04em;
+        background: linear-gradient(90deg, #00f0ff, #a855f7);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
         margin: 0;
         line-height: 1.15;
     }
     .ac-sub {
         margin: 6px 0 0 0;
-        opacity: 0.85;
-        border-left: 3px solid #0ea5e9;
+        color: #9fb1c1;
+        border-left: 3px solid #00f0ff;
         padding-left: 10px;
-        font-size: 0.98rem;
+        font-size: 0.96rem;
     }
     </style>
     """,
@@ -159,7 +163,7 @@ def evaluar_parametros(origen, ph, hardness, solids, turbidity, coliformes, lead
         f"{ph:.2f}",
         "6.50 - 8.50",
         6.5 <= ph <= 8.5,
-        "Sin ajuste requerido." if 6.5 <= ph <= 8.5 else "Ajustar alcalinidad/acidez y reevaluar.",
+        "Sin ajuste requerido." if 6.5 <= ph <= 8.5 else "Ajustar alcalinidad y reevaluar.",
     )
     add_fila(
         "Dureza total",
@@ -173,14 +177,14 @@ def evaluar_parametros(origen, ph, hardness, solids, turbidity, coliformes, lead
         f"{solids:.0f} ppm",
         f"<= {tds_max:.0f} ppm ({origen})",
         solids <= tds_max,
-        "Dentro del rango." if solids <= tds_max else "Posible agua salobre/mineralizada; validar en lab.",
+        "Dentro del rango." if solids <= tds_max else "Posible agua salobre; validar en lab.",
     )
     add_fila(
         "Turbidez",
         f"{turbidity:.2f} NTU",
         "<= 5.00 NTU",
         turbidity <= 5.0,
-        "Claridad aceptable." if turbidity <= 5.0 else "Aplicar filtracion/coagulacion antes de desinfectar.",
+        "Claridad aceptable." if turbidity <= 5.0 else "Filtrar antes de desinfectar.",
     )
     col_ok = coliformes == "Ausente (0 UFC)"
     add_fila(
@@ -188,14 +192,14 @@ def evaluar_parametros(origen, ph, hardness, solids, turbidity, coliformes, lead
         coliformes,
         "Ausente (0 UFC)",
         col_ok,
-        "Sin deteccion en entrada." if col_ok else "Riesgo microbiologico; hervir/clorar y pedir cultivo.",
+        "Sin deteccion en entrada." if col_ok else "Riesgo microbiologico; hervir y pedir cultivo.",
     )
     add_fila(
         "Plomo (Pb)",
         f"{lead:.4f} mg/L",
         "<= 0.0100 mg/L",
         lead <= 0.01,
-        "Bajo limite orientativo." if lead <= 0.01 else "Suspender consumo directo y realizar ICP/absorcion.",
+        "Bajo limite orientativo." if lead <= 0.01 else "Suspender consumo directo y pedir lab.",
     )
 
     todos_ok = all(f["ok"] for f in filas)
@@ -203,44 +207,58 @@ def evaluar_parametros(origen, ph, hardness, solids, turbidity, coliformes, lead
 
 
 def generar_grafico_png(filas, espectro_records=None):
-    """Genera un PNG con el cumplimiento porcentual y, si existe, el espectro RGB."""
-    tiene_espectro = bool(espectro_records)
-    fig, axes = plt.subplots(2 if tiene_espectro else 1, 1, figsize=(8.5, 6.8 if tiene_espectro else 4.0))
-    if not tiene_espectro:
-        axes = [axes]
+    """Genera un PNG con el semaforo de parametros (matplotlib o fallback Pillow)."""
+    if HAS_MATPLOTLIB:
+        tiene_espectro = bool(espectro_records)
+        fig, axes = plt.subplots(2 if tiene_espectro else 1, 1, figsize=(8.5, 6.5 if tiene_espectro else 4.0))
+        if not tiene_espectro:
+            axes = [axes]
 
-    ax0 = axes[0]
-    nombres = [f["Parametro"] for f in filas]
-    scores = [100 if f["ok"] else 35 for f in filas]
-    colores = ["#10b981" if f["ok"] else "#ef4444" for f in filas]
-    ax0.barh(nombres, scores, color=colores)
-    ax0.set_xlim(0, 115)
-    ax0.set_xlabel("Indice de conformidad (0-100)")
-    ax0.set_title("Semaforo de Parametros Fisicoquimicos y Microbiologicos")
-    ax0.invert_yaxis()
-    ax0.grid(axis="x", linestyle="--", alpha=0.4)
+        ax0 = axes[0]
+        nombres = [f["Parametro"] for f in filas]
+        scores = [100 if f["ok"] else 35 for f in filas]
+        colores = ["#10b981" if f["ok"] else "#ef4444" for f in filas]
+        ax0.barh(nombres, scores, color=colores)
+        ax0.set_xlim(0, 115)
+        ax0.set_xlabel("Indice de conformidad (0-100)")
+        ax0.set_title("Semaforo de Parametros Fisicoquimicos y Microbiologicos")
+        ax0.invert_yaxis()
+        ax0.grid(axis="x", linestyle="--", alpha=0.4)
 
-    if tiene_espectro:
-        ax1 = axes[1]
-        df_esp = pd.DataFrame(espectro_records)
-        if "Longitud de Onda (nm)" in df_esp.columns:
-            x = df_esp["Longitud de Onda (nm)"]
-            if "Canal R (Rojo)" in df_esp.columns:
-                ax1.plot(x, df_esp["Canal R (Rojo)"], color="#ef4444", label="Rojo (R)")
-            if "Canal G (Verde)" in df_esp.columns:
-                ax1.plot(x, df_esp["Canal G (Verde)"], color="#22c55e", label="Verde (G)")
-            if "Canal B (Azul)" in df_esp.columns:
-                ax1.plot(x, df_esp["Canal B (Azul)"], color="#3b82f6", label="Azul (B)")
-            ax1.set_title("Perfil Espectroscopico RGB (Captura de Campo)")
-            ax1.set_xlabel("Longitud de onda estimada (nm)")
-            ax1.set_ylabel("Intensidad normalizada")
-            ax1.legend(loc="upper right")
-            ax1.grid(True, linestyle="--", alpha=0.35)
+        if tiene_espectro:
+            ax1 = axes[1]
+            df_esp = pd.DataFrame(espectro_records)
+            if "Longitud de Onda (nm)" in df_esp.columns:
+                x = df_esp["Longitud de Onda (nm)"]
+                if "Canal R (Rojo)" in df_esp.columns:
+                    ax1.plot(x, df_esp["Canal R (Rojo)"], color="#ef4444", label="Rojo (R)")
+                if "Canal G (Verde)" in df_esp.columns:
+                    ax1.plot(x, df_esp["Canal G (Verde)"], color="#22c55e", label="Verde (G)")
+                if "Canal B (Azul)" in df_esp.columns:
+                    ax1.plot(x, df_esp["Canal B (Azul)"], color="#3b82f6", label="Azul (B)")
+                ax1.set_title("Perfil Espectroscopico RGB (Captura de Campo)")
+                ax1.legend(loc="upper right")
+                ax1.grid(True, linestyle="--", alpha=0.35)
 
-    plt.tight_layout()
+        plt.tight_layout()
+        buf = io.BytesIO()
+        plt.savefig(buf, format="png", dpi=150)
+        plt.close(fig)
+        buf.seek(0)
+        return buf.getvalue()
+
+    ancho, alto = 820, 60 + len(filas) * 52
+    img = Image.new("RGB", (ancho, alto), "#0d1117")
+    draw = ImageDraw.Draw(img)
+    y = 20
+    for f in filas:
+        color = (16, 185, 129) if f["ok"] else (239, 68, 68)
+        draw.text((20, y + 8), f"{f['Parametro']}: {f['Estado']}", fill=(230, 237, 243))
+        barra_w = 500 if f["ok"] else 180
+        draw.rectangle([300, y + 4, 300 + barra_w, y + 32], fill=color)
+        y += 50
     buf = io.BytesIO()
-    plt.savefig(buf, format="png", dpi=150)
-    plt.close(fig)
+    img.save(buf, format="PNG")
     buf.seek(0)
     return buf.getvalue()
 
@@ -301,7 +319,7 @@ def construir_reporte_html(datos, filas, foto_b64=None):
 <meta charset="utf-8">
 <title>Reporte AquaCheck - {datos['id_muestra']}</title>
 <style>
-  body {{ font-family: Arial, sans-serif; color: #0f172a; margin: 24px; }}
+  body {{ font-family: Arial, sans-serif; color: #0f172a; margin: 24px; background: #ffffff; }}
   .hdr {{ display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #0284c7; padding-bottom:12px; }}
   .badge {{ background:{estado_bg}; color:{estado_fg}; padding:6px 14px; border-radius:8px; font-weight:700; }}
   table {{ width:100%; border-collapse:collapse; margin-top:16px; font-size:13px; }}
@@ -329,7 +347,7 @@ def construir_reporte_html(datos, filas, foto_b64=None):
   {img_html}
   <div class="box">
     <b>Aviso legal y limitacion tecnica:</b> Este documento es una estimacion digital de pre-diagnostico.
-    La camara y los calculos no sustituyen analisis microbiologicos (cultivos), metales pesados ni cadenas de custodia en laboratorio acreditado.
+    Requiere validacion en laboratorio acreditado.
   </div>
 </body>
 </html>"""
@@ -351,7 +369,6 @@ def construir_resumen_whatsapp(datos, filas):
 def render_paquete_reporte(datos, filas, png_bytes, html_str, txt_str, resumen_wa, prefijo="AquaCheck"):
     st.markdown("#### Vista previa de parametros")
     st.dataframe(pd.DataFrame(filas)[["Parametro", "Valor", "Referencia", "Estado", "Accion"]], width="stretch")
-
     st.image(png_bytes, caption="Grafico de conformidad y perfil espectral", width="stretch")
 
     st.markdown("#### Resumen para WhatsApp")
@@ -360,26 +377,11 @@ def render_paquete_reporte(datos, filas, png_bytes, html_str, txt_str, resumen_w
 
     c1, c2, c3 = st.columns(3)
     with c1:
-        st.download_button(
-            "🌐 Descargar Reporte HTML (PDF)",
-            data=html_str.encode("utf-8"),
-            file_name=f"Reporte_{prefijo}.html",
-            mime="text/html",
-        )
+        st.download_button("🌐 Reporte HTML (PDF)", data=html_str.encode("utf-8"), file_name=f"Reporte_{prefijo}.html", mime="text/html")
     with c2:
-        st.download_button(
-            "🖼️ Descargar Grafico PNG",
-            data=png_bytes,
-            file_name=f"Grafico_{prefijo}.png",
-            mime="image/png",
-        )
+        st.download_button("🖼️ Grafico PNG", data=png_bytes, file_name=f"Grafico_{prefijo}.png", mime="image/png")
     with c3:
-        st.download_button(
-            "📄 Descargar Respaldo TXT",
-            data=txt_str.encode("utf-8"),
-            file_name=f"Certificado_{prefijo}.txt",
-            mime="text/plain",
-        )
+        st.download_button("📄 Respaldo TXT", data=txt_str.encode("utf-8"), file_name=f"Certificado_{prefijo}.txt", mime="text/plain")
 
 
 if "ultimo_analisis" not in st.session_state:
@@ -400,7 +402,6 @@ if "ultimo_analisis" not in st.session_state:
 if "modulo_activo" not in st.session_state:
     st.session_state["modulo_activo"] = MODULOS[0]
 
-# Hero moderno
 st.markdown(
     """
     <div class="ac-hero">
@@ -411,51 +412,35 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Navegacion sincronizada (sidebar + barra tactil movil)
+cortos_invertidos = {v: k for k, v in MODULOS_CORTOS.items()}
+seleccion_pill = st.segmented_control(
+    "Módulos",
+    options=list(MODULOS_CORTOS.values()),
+    default=MODULOS_CORTOS[st.session_state["modulo_activo"]],
+    label_visibility="collapsed",
+)
+if seleccion_pill:
+    st.session_state["modulo_activo"] = cortos_invertidos[seleccion_pill]
+
 st.sidebar.markdown("### 🎛️ NUCLEO OPERATIVO")
 seleccion_sidebar = st.sidebar.radio(
     "Seleccionar Modulo:",
     MODULOS,
     index=MODULOS.index(st.session_state["modulo_activo"]),
-    key="nav_sidebar",
 )
 if seleccion_sidebar != st.session_state["modulo_activo"]:
     st.session_state["modulo_activo"] = seleccion_sidebar
-    st.rerun()
-
-cortos_invertidos = {v: k for k, v in MODULOS_CORTOS.items()}
-seleccion_pill = st.segmented_control(
-    "Acceso rapido",
-    options=list(MODULOS_CORTOS.values()),
-    default=MODULOS_CORTOS[st.session_state["modulo_activo"]],
-    label_visibility="collapsed",
-    key="nav_pills",
-)
-if seleccion_pill and cortos_invertidos[seleccion_pill] != st.session_state["modulo_activo"]:
-    st.session_state["modulo_activo"] = cortos_invertidos[seleccion_pill]
-    st.rerun()
 
 modo_app = st.session_state["modulo_activo"]
-
-st.sidebar.markdown("---")
-st.sidebar.markdown(
-    "<small><b>Aviso Legal:</b> AquaCheck es una herramienta digital de "
-    "pre-diagnostico. Requiere validacion en laboratorio.</small>",
-    unsafe_allow_html=True,
-)
-
 base_state = st.session_state["ultimo_analisis"]
 
-# ---------------------------------------------------------
-# MODULO 0: CENTRO DE CONTROL / INICIO
-# ---------------------------------------------------------
+st.sidebar.markdown("---")
+st.sidebar.caption("Aviso Legal: Herramienta digital de pre-diagnostico. Requiere validacion en laboratorio.")
+
 if modo_app == "🏠 Centro de Control (Inicio)":
     with st.container(border=True):
         st.subheader("🚀 Bienvenida al Sistema AquaCheck Pro")
-        st.write(
-            "Pre-diagnostico hidrico, captura RGB, semaforo de parametros y reporte exportable "
-            "disenado para operacion rapida en movil."
-        )
+        st.write("Pre-diagnostico hidrico, captura RGB, semaforo de parametros y reporte exportable.")
         m1, m2, m3 = st.columns(3)
         m1.metric("Muestra activa", base_state["id_muestra"], border=True)
         m2.metric("pH base", f"{base_state['ph']:.2f}", border=True)
@@ -471,16 +456,6 @@ if modo_app == "🏠 Centro de Control (Inicio)":
             st.markdown("#### 🛡️ Trazabilidad")
             st.write("Conserva la ultima muestra y validacion de referencia bancaria en sesion.")
 
-    with st.expander("📖 ¿Como operar la plataforma?", expanded=False):
-        st.markdown(
-            "1. Toma la muestra en **📸 Visión de Campo (Espectral)**.\n"
-            "2. Ajusta variables en **🎛️ Panel Analítico Completo**.\n"
-            "3. Valida tu referencia en **💳 Certificación y Pagos** y descarga el paquete."
-        )
-
-# ---------------------------------------------------------
-# MODULO 1: VISION DE CAMPO (ESPECTRAL)
-# ---------------------------------------------------------
 elif modo_app == "📸 Visión de Campo (Espectral)":
     with st.container(border=True):
         st.subheader("📷 Captura Espectral Hiperrealista")
@@ -503,13 +478,10 @@ elif modo_app == "📸 Visión de Campo (Espectral)":
                 "Canal B (Azul)": linea[:, 2].astype(float) / 255.0,
             }
         )
-
         buf_jpg = io.BytesIO()
         image_pil.resize((640, max(1, int(640 * alto / max(ancho, 1))))).save(buf_jpg, format="JPEG", quality=80)
         st.session_state["ultimo_analisis"]["foto_b64"] = base64.b64encode(buf_jpg.getvalue()).decode("ascii")
-        st.session_state["ultimo_analisis"]["espectro"] = df_espectro.iloc[:: max(len(df_espectro) // 120, 1)].to_dict(
-            orient="records"
-        )
+        st.session_state["ultimo_analisis"]["espectro"] = df_espectro.iloc[:: max(len(df_espectro) // 120, 1)].to_dict(orient="records")
         st.session_state["ultimo_analisis"]["fecha"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         with col_c2:
@@ -522,13 +494,23 @@ elif modo_app == "📸 Visión de Campo (Espectral)":
         st.markdown("### Perfil Espectroscopico Extraido")
         st.line_chart(df_espectro.set_index("Longitud de Onda (nm)"), height=300)
 
-# ---------------------------------------------------------
-# MODULO 2: PANEL ANALITICO COMPLETO
-# ---------------------------------------------------------
 elif modo_app == "🎛️ Panel Analítico Completo":
-    st.sidebar.header("Variables de Laboratorio")
     origenes = ["Agua Potable", "Piscina", "Tanque", "Industrial"]
-    tipo_fuente = st.sidebar.selectbox("Origen", origenes, index=origenes.index(base_state["origen"]))
-    ph = st.sidebar.slider("pH", 0.0, 14.0, float(base_state["ph"]))
+    with st.container(border=True):
+        st.subheader("🎛️ Panel Integral de Parametros Fisico-Quimicos")
+        c_p1, c_p2, c_p3 = st.columns(3)
+        tipo_fuente = c_p1.selectbox("Origen", origenes, index=origenes.index(base_state["origen"]))
+        ph = c_p2.slider("pH", 0.0, 14.0, float(base_state["ph"]))
+        turbidity = c_p3.slider("Turbidez (NTU)", 0.0, 10.0, float(base_state["turbidity"]))
+
+        c_p4, c_p5, c_p6 = st.columns(3)
+        hardness = c_p4.number_input("Dureza (mg/L)", 0.0, 500.0, float(base_state["hardness"]))
+        solids = c_p5.number_input("TDS (ppm)", 0.0, 50000.0, float(base_state["solids"]))
+        lead = c_p6.number_input("Plomo Pb (mg/L)", 0.0, 0.5, float(base_state["lead"]), format="%.4f")
+
+        coliformes = st.selectbox(
+            "Coliformes",
+            ["Ausente (0 UFC)", "Presente"],
+            in
 
         
