@@ -458,8 +458,8 @@ elif current_module == "Analitica":
             if st.button("Registrar pago y habilitar reporte ($2)", use_container_width=True, type="primary"):
                 clean
             if current_module == "Normas":
-    from normas_vista import mostrar_normas
-    mostrar_normas()
+                from normas_vista import mostrar_normas
+            mostrar_normas()
     
 
 
