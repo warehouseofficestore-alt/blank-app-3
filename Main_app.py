@@ -1,3 +1,4 @@
+
 import io
 import urllib.parse
 import numpy as np
@@ -465,5 +466,5 @@ elif current_module == "Analitica":
             pm_cedula = st.secrets.get("PAGOMOVIL_CEDULA", "V 7.128.648") if hasattr(st, "secrets") else "V 7.128.648"
             pm_telefono = st.secrets.get("PAGOMOVIL_TELEFONO", "0424 4131429") if hasattr(st, "secrets") else "0424 4131429"
 
-            pm_html = (
-                '<div class="aq-p
+            pm_lines = [
+                "<b>Pago Movil:<
