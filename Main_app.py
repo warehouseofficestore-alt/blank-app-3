@@ -1,4 +1,3 @@
-
 import io
 import urllib.parse
 import numpy as np
@@ -170,16 +169,6 @@ st.markdown(
         padding: 12px 14px;
         margin-bottom: 10px;
     }
-    .aq-pm {
-        background: #09111b;
-        border: 1px solid #25364a;
-        border-radius: 10px;
-        padding: 10px 12px;
-        margin: 8px 0 10px 0;
-        font-size: 12.5px;
-        color: #cbd5e1;
-        line-height: 1.55;
-    }
     .aq-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .aq-ok { background: #103324; color: #4ade80; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .aq-warn { background: #3b1714; color: #f87171; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
@@ -191,9 +180,7 @@ st.markdown(
         color: #f1f5f9;
         font-weight: 600;
     }
-    div.stButton > button:hover {
-        border-color: #00d4ff;
-    }
+    div.stButton > button:hover { border-color: #00d4ff; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -459,8 +446,15 @@ elif current_module == "Analitica":
             mime="text/plain",
             use_container_width=True,
         )
-pm_banco = st.secrets.get("PAGOMOVIL_BANCO", "Provincial") if hasattr(st, "secrets") else "Provincial"
-pm_cedula = st.secrets.get("PAGOMOVIL_CEDULA", "V 7.128.648") if hasattr(st, "secrets") else "V 7.128.648"
-pm_telefono = st.secrets.get("PAGOMOVIL_TELEFONO", "0424 4131429") if hasattr(st, "secrets") else "0424 4131429"
-st.info(f"Pago Movil — Banco: {pm_banco} | Cedula: {pm_cedula} | Telefono: {pm_telefono}")
+
+        with st.expander("Solicitar Reporte Detallado en Imagen ($2)", expanded=False):
+            st.caption("Resumen gratuito arriba. Para descargar la tarjeta detallada en imagen, paga por Pago Movil y registra la referencia.")
+            pm_banco = st.secrets.get("PAGOMOVIL_BANCO", "Provincial") if hasattr(st, "secrets") else "Provincial"
+            pm_cedula = st.secrets.get("PAGOMOVIL_CEDULA", "V 7.128.648") if hasattr(st, "secrets") else "V 7.128.648"
+            pm_telefono = st.secrets.get("PAGOMOVIL_TELEFONO", "0424 4131429") if hasattr(st, "secrets") else "0424 4131429"
+            st.info(f"Pago Movil: {pm_banco} | {pm_cedula} | {pm_telefono}")
+
+            ref = st.text_input("Referencia de pago", placeholder="Ej. REF-2026-8841", key="report_pay_ref")
+            if st.button("Registrar pago y habilitar reporte ($2)", use_container_width=True, type="primary"):
+                clean
 
