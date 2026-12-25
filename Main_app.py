@@ -457,7 +457,7 @@ elif current_module == "Analitica":
             ref = st.text_input("Referencia de pago", placeholder="Ej. REF-2026-8841", key="report_pay_ref")
             if st.button("Registrar pago y habilitar reporte ($2)", use_container_width=True, type="primary"):
                 clean
-            if current_module == "Normas": import normas_vista; normas_vista.mostrar_normas()
+if current_module == "Normas": import normas_vista; normas_vista.mostrar_normas()
 
 
         
