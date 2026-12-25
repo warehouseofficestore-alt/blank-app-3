@@ -6,39 +6,42 @@ import streamlit as st
 
 st.set_page_config(page_title="AquaCheck Advanced Lab", layout="centered")
 
+DEFAULT_READINGS = [
+    {
+        "muestra": "M-01 (Demo)",
+        "ph": 7.2,
+        "turbidez": 1.1,
+        "dureza": 110.0,
+        "tds": 240.0,
+        "plomo": 0.002,
+        "coliformes": "Ausente",
+        "estado": "APTO",
+        "calibrada": False,
+        "accion": "Mantener monitoreo rutinario.",
+    },
+    {
+        "muestra": "M-02 (Demo)",
+        "ph": 6.4,
+        "turbidez": 5.8,
+        "dureza": 390.0,
+        "tds": 820.0,
+        "plomo": 0.018,
+        "coliformes": "Detectado",
+        "estado": "ALERTA",
+        "calibrada": False,
+        "accion": "Filtrar, elevar pH hacia 7.0-7.4, revisar TDS/dureza y desinfectar.",
+    },
+]
+
 if "readings" not in st.session_state:
-    st.session_state.readings = [
-        {
-            "muestra": "M-01 (Demo)",
-            "ph": 7.2,
-            "turbidez": 1.1,
-            "dureza": 110.0,
-            "tds": 240.0,
-            "plomo": 0.002,
-            "coliformes": "Ausente",
-            "estado": "APTO",
-            "calibrada": False,
-            "accion": "Mantener monitoreo rutinario.",
-        },
-        {
-            "muestra": "M-02 (Demo)",
-            "ph": 6.4,
-            "turbidez": 5.8,
-            "dureza": 290.0,
-            "tds": 620.0,
-            "plomo": 0.018,
-            "coliformes": "Detectado",
-            "estado": "ALERTA",
-            "calibrada": False,
-            "accion": "Filtrar, elevar pH hacia 7.0-7.4, revisar TDS/dureza y desinfectar.",
-        },
-    ]
+    st.session_state.readings = [dict(r) for r in DEFAULT_READINGS]
 
 if "pro_unlocked" not in st.session_state:
     st.session_state.pro_unlocked = False
 
 if "payment_refs" not in st.session_state:
     st.session_state.payment_refs = []
+    
 
 st.markdown(
     """
