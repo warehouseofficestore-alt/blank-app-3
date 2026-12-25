@@ -1,7 +1,8 @@
+import io
 import urllib.parse
 import numpy as np
 import pandas as pd
-from PIL import Image
+from PIL import Image, ImageDraw
 import streamlit as st
 
 st.set_page_config(
@@ -67,6 +68,63 @@ def go_to(module_name: str, sample_name: str | None = None):
             st.session_state.selected_sample_name = sample_name
         st.session_state.pending_module = module_name
         st.rerun()
+
+
+def build_detailed_report_card(row: pd.Series, ref_code: str) -> bytes:
+    width, height = 900, 620
+    img = Image.new("RGB", (width, height), (11, 25, 44))
+    draw = ImageDraw.Draw(img)
+
+    # Franja superior y borde
+    draw.rectangle([0, 0, width, 110], fill=(17, 42, 70))
+    draw.rectangle([0, 0, 12, height], fill=(0, 212, 255))
+
+    draw.text((34, 24), "AQUACHECK // REPORTE DETALLADO", fill=(248, 250, 252))
+    draw.text((34, 62), "Certificacion hidrica con perfil bacteriologico y espectroscopia", fill=(148, 163, 184))
+
+    estado = str(row["estado"])
+    badge_bg = (18, 60, 42) if estado == "APTO" else (66, 25, 20)
+    badge_fg = (74, 222, 128) if estado == "APTO" else (248, 113, 113)
+    draw.rounded_rectangle([680, 32, 860, 78], radius=16, fill=badge_bg)
+    draw.text((732, 46), estado, fill=badge_fg)
+
+    # Caja de muestra
+    draw.rounded_rectangle([34, 134, 866, 212], radius=14, fill=(22, 27, 34), outline=(48, 54, 61))
+    calib = "Ref. blanca calibrada" if bool(row["calibrada"]) else "Demo / Sin ref. blanca"
+    draw.text((54, 152), f"Muestra: {row['muestra']}", fill=(248, 250, 252))
+    draw.text((54, 180), f"Calibracion: {calib}   |   Ref. Pago: {ref_code}", fill=(148, 163, 184))
+
+    # Grilla de parametros
+    params = [
+        ("pH", f"{row['ph']}"),
+        ("Turbidez", f"{row['turbidez']} NTU"),
+        ("Dureza", f"{row['dureza']} mg/L"),
+        ("TDS", f"{row['tds']} ppm"),
+        ("Plomo", f"{row['plomo']} mg/L"),
+        ("Coliformes", f"{row['coliformes']}"),
+    ]
+    coords = [
+        (34, 234), (318, 234), (602, 234),
+        (34, 344), (318, 344), (602, 344),
+    ]
+    for (lbl, val), (x, y) in zip(params, coords):
+        draw.rounded_rectangle([x, y, x + 264, y + 92], radius=12, fill=(22, 27, 34), outline=(48, 54, 61))
+        draw.text((x + 18, y + 16), lbl, fill=(148, 163, 184))
+        draw.text((x + 18, y + 48), val, fill=(248, 250, 252))
+
+    # Accion recomendada
+    draw.rounded_rectangle([34, 458, 866, 548], radius=14, fill=(15, 23, 42), outline=(51, 65, 85))
+    draw.text((54, 476), "Accion recomendada:", fill=(158, 197, 254))
+    accion_txt = str(row["accion"])
+    draw.text((54, 506), accion_txt[:92], fill=(226, 232, 240))
+    if len(accion_txt) > 92:
+        draw.text((54, 526), accion_txt[92:184], fill=(226, 232, 240))
+
+    draw.text((34, 574), "Estimacion optica orientativa. No sustituye ensayo de laboratorio acreditado.", fill=(100, 116, 139))
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
 
 
 st.markdown(
@@ -329,7 +387,22 @@ elif current_module == "Espectral":
 elif current_module == "Analitica":
     render_module_nav("Modulo Analitica", next_module="Normas", next_label="Normas")
 
-    filtro = st.radio("Filtrar por estado", ["Todos", "APTO", "ALERTA"], horizontal=True)
+    col_f, col_d = st.columns([2.2, 1.3])
+    with col_f:
+        filtro = st.radio("Filtrar por estado", ["Todos", "APTO", "ALERTA"], horizontal=True)
+    with col_d:
+        has_demo = any("(Demo)" in str(r.get("muestra", "")) for r in st.session_state.readings)
+        if has_demo:
+            if st.button("Limpiar demos", use_container_width=True):
+                st.session_state.readings = [
+                    r for r in st.session_state.readings if "(Demo)" not in str(r.get("muestra", ""))
+                ]
+                st.rerun()
+        elif not st.session_state.readings:
+            if st.button("Restaurar demos", use_container_width=True):
+                st.session_state.readings = [dict(r) for r in DEFAULT_READINGS]
+                st.rerun()
+
     filtered = readings_df if filtro == "Todos" else readings_df[readings_df["estado"] == filtro]
 
     if filtered.empty:
@@ -396,45 +469,7 @@ elif current_module == "Analitica":
 
             ref = st.text_input("Referencia de pago", placeholder="Ej. REF-2026-8841", key="report_pay_ref")
             if st.button("Registrar pago y habilitar reporte ($2)", use_container_width=True, type="primary"):
-                clean_ref = (ref or "").strip()
-                if len(clean_ref) >= 6:
-                    if clean_ref not in st.session_state.payment_refs:
-                        st.session_state.payment_refs.append(clean_ref)
-                    st.session_state.pro_unlocked = True
-                    st.success("Referencia " + clean_ref + " registrada en revision manual. Reporte detallado habilitado.")
-                else:
-                    st.error("Ingresa una referencia valida de al menos 6 caracteres.")
-
-            if st.session_state.pro_unlocked and st.session_state.payment_refs:
-                ultima_ref = st.session_state.payment_refs[-1]
-                wa_text = (
-                    resumen_basico
-                    + "\nSolicitud: Reporte detallado en imagen ($2)\nRef. Pago Movil: "
-                    + ultima_ref
-                )
-                wa_url = "https://wa.me/?text=" + urllib.parse.quote(wa_text)
-                st.link_button("Enviar reporte detallado por WhatsApp", wa_url, use_container_width=True)
-            else:
-                st.info("Bloqueado: registra una referencia de pago valida para habilitar el envio del reporte detallado.")
-
-elif current_module == "Normas":
-    render_module_nav("Modulo Normas", next_module="Espectral", next_label="Espectral")
-
-    st.table(
-        pd.DataFrame(
-            [
-                {"Parametro": "pH", "Rango orientativo": "6.5 - 8.5"},
-                {"Parametro": "Turbidez", "Rango orientativo": "<= 5.0 NTU"},
-                {"Parametro": "Dureza total", "Rango orientativo": "<= 300 mg/L CaCO3"},
-                {"Parametro": "TDS", "Rango orientativo": "<= 1000 ppm"},
-                {"Parametro": "Plomo", "Rango orientativo": "<= 0.01 mg/L"},
-                {"Parametro": "Coliformes", "Rango orientativo": "Ausente / 0 UFC por 100 mL"},
-            ]
-        )
-    )
-    st.caption("La estimacion por camara no sustituye un ensayo microbiologico o de metales acreditado.")
-    if st.button("Volver a Analitica", use_container_width=True):
-        go_to("Analitica")
+                clean_ref =
         
         
     
