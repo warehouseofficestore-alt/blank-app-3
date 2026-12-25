@@ -3,37 +3,41 @@ import pandas as pd
 
 st.set_page_config(page_title="AquaCheck Advanced Lab", layout="centered")
 
-SECTIONS = ["Inicio", "Espectral", "Analítica", "Pagos", "Normas", "Contacto"]
-if "active_tab" not in st.session_state:
-    st.session_state.active_tab = "Inicio"
-
 st.markdown(
     """
-    <div style="padding:16px;border-radius:14px;background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);border-left:4px solid #00d4ff;color:#fff;margin-bottom:12px;">
-        <div style="font-size:20px;font-weight:800;">AQUACHECK // ADVANCED LAB</div>
-        <div style="font-size:13px;opacity:0.9;">Plataforma de Certificacion Hidrica con Perfil Bacteriologico y Espectroscopia</div>
+    <style>
+        .block-container { padding-top: 2.2rem; padding-bottom: 4.5rem; }
+        .aq-header {
+            padding: 15px 16px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #0b192c, #112a46);
+            border-left: 4px solid #00d4ff;
+            margin-bottom: 12px;
+        }
+        .aq-title { font-size: 19px; font-weight: 800; color: #f0f6fc; margin: 0; }
+        .aq-sub { font-size: 12.5px; color: #9ec5fe; margin-top: 4px; }
+        .aq-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+        }
+        .aq-row { display: flex; justify-content: space-between; align-items: center; }
+        .aq-ok { background: #123c2a; color: #4ade80; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+        .aq-warn { background: #42191d; color: #f87171; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    </style>
+    <div class="aq-header">
+        <div class="aq-title">AQUACHECK // ADVANCED LAB</div>
+        <div class="aq-sub">Certificacion hidrica con perfil bacteriologico y espectroscopia</div>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
-# Navegacion coherente con st.session_state
-cols = st.columns(3)
-for idx, name in enumerate(SECTIONS):
-    with cols[idx % 3]:
-        is_active = st.session_state.active_tab == name
-        if st.button(
-            f"{'▸ ' if is_active else ''}{name}",
-            key=f"nav_{name}",
-            use_container_width=True,
-            type="primary" if is_active else "secondary",
-        ):
-            st.session_state.active_tab = name
-            st.rerun()
+SECTIONS = ["Inicio", "Espectral", "Analítica", "Pagos", "Normas", "Contacto"]
+tab = st.selectbox("Seccion", SECTIONS, label_visibility="collapsed")
 
-tab = st.session_state.active_tab
-
-# Datos base seguros (evita pantallas vacias si aun no hay lecturas reales)
 sample_df = st.session_state.get(
     "readings_df",
     pd.DataFrame(
@@ -46,11 +50,17 @@ sample_df = st.session_state.get(
 
 if tab == "Inicio":
     st.subheader("Resumen de Certificacion")
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Muestras", len(sample_df))
-    c2.metric("Aptas", int((sample_df["Estado"] == "APTO").sum()))
-    c3.metric("Alertas", int((sample_df["Estado"] == "ALERTA").sum()))
-    st.info("Selecciona Espectral para calibrar una captura o Analitica para revisar el historial.")
+    st.markdown(
+        f"""
+        <div class="aq-card">
+            <div class="aq-row"><b>Muestras registradas</b><span>{len(sample_df)}</span></div>
+            <div class="aq-row"><b>Aptas</b><span>{int((sample_df["Estado"] == "APTO").sum())}</span></div>
+            <div class="aq-row"><b>Alertas</b><span>{int((sample_df["Estado"] == "ALERTA").sum())}</span></div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.info("Elige Espectral para calibrar una foto o Analítica para revisar cada muestra.")
 
 elif tab == "Espectral":
     st.subheader("Captura y Calibracion Espectral")
@@ -62,19 +72,30 @@ elif tab == "Espectral":
             st.warning("Sin referencia blanca la lectura pierde precision. Activa calibracion manual.")
         st.success("Lectura lista para procesar (conecta aqui tu pipeline OpenCV/LAB).")
     else:
-        st.caption("Aun no hay imagen cargada. Muestra de referencia desactivada.")
+        st.caption("Aun no hay imagen cargada.")
 
 elif tab == "Analítica":
     st.subheader("Historial y Perfil Bacteriologico")
     if sample_df.empty:
         st.warning("No hay registros disponibles.")
     else:
-        st.dataframe(sample_df, use_container_width=True, hide_index=True)
-        st.line_chart(sample_df.set_index("Muestra")[["pH", "Turbidez (NTU)"]])
+        for _, row in sample_df.iterrows():
+            badge = "aq-ok" if row["Estado"] == "APTO" else "aq-warn"
+            st.markdown(
+                f"""
+                <div class="aq-card">
+                    <div class="aq-row"><b>{row["Muestra"]}</b><span class="{badge}">{row["Estado"]}</span></div>
+                    <div style="margin-top:6px;font-size:13px;color:#c9d1d9;">
+                        pH: <b>{row["pH"]}</b> | Turbidez: <b>{row["Turbidez (NTU)"]} NTU</b> | Coliformes: <b>{row["Coliformes"]}</b>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
 elif tab == "Pagos":
     st.subheader("Planes y Verificacion")
-    st.write("Plan Basico: historial local. Plan Pro: PDF certificable y reportes por WhatsApp.")
+    st.write("Plan Basico: historial local. Analisis detallado en imagen: $2. Plan Pro: PDF certificable y reportes por WhatsApp.")
     ref = st.text_input("Referencia o comprobante de pago")
     if st.button("Enviar para revision", use_container_width=True):
         if ref.strip():
@@ -96,7 +117,6 @@ elif tab == "Normas":
 
 elif tab == "Contacto":
     st.subheader("Soporte Tecnico")
-    st.write("Canal de soporte: [CONFIGURAR_CORREO_O_WHATSAPP]")
+    st.write("Canal de soporte: [CONFIGURAR_WHATSAPP_O_CORREO_REAL]")
     st.caption("Incluye el ID de muestra y la captura del error al reportar.")
     
-        
