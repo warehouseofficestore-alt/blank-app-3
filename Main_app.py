@@ -520,5 +520,6 @@ elif modo_app == "🎛️ Panel Analítico Completo":
     st.sidebar.header("Variables de Laboratorio")
     origenes = ["Agua Potable", "Piscina", "Tanque", "Industrial"]
     tipo_fuente = st.sidebar.selectbox("Origen", origenes, index=origenes.index(base_state["origen"]))
-    ph = st.sidebar.slider("pH", 0.0, 14.0, float(base_state["ph"]
+    ph = st.sidebar.slider("pH", 0.0, 14.0, float(base_state["ph"]))
+
         
