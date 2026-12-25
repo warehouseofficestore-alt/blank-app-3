@@ -8,7 +8,7 @@ import streamlit as st
 st.set_page_config(
     page_title="AquaCheck Advanced Lab",
     layout="centered",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 DEFAULT_READINGS = [
@@ -72,11 +72,11 @@ def go_to(module_name: str, sample_name: str | None = None):
 
 def build_detailed_report_card(row: pd.Series, ref_code: str) -> bytes:
     width, height = 900, 620
-    img = Image.new("RGB", (width, height), (11, 25, 44))
+    img = Image.new("RGB", (width, height), (8, 12, 18))
     draw = ImageDraw.Draw(img)
 
-    draw.rectangle([0, 0, width, 110], fill=(17, 42, 70))
-    draw.rectangle([0, 0, 12, height], fill=(0, 212, 255))
+    draw.rectangle([0, 0, width, 110], fill=(15, 25, 38))
+    draw.rectangle([0, 0, 10, height], fill=(0, 212, 255))
 
     draw.text((34, 24), "AQUACHECK // REPORTE DETALLADO", fill=(248, 250, 252))
     draw.text((34, 62), "Certificacion hidrica con perfil bacteriologico y espectroscopia", fill=(148, 163, 184))
@@ -87,7 +87,7 @@ def build_detailed_report_card(row: pd.Series, ref_code: str) -> bytes:
     draw.rounded_rectangle([680, 32, 860, 78], radius=16, fill=badge_bg)
     draw.text((732, 46), estado, fill=badge_fg)
 
-    draw.rounded_rectangle([34, 134, 866, 212], radius=14, fill=(22, 27, 34), outline=(48, 54, 61))
+    draw.rounded_rectangle([34, 134, 866, 212], radius=14, fill=(17, 22, 29), outline=(42, 54, 68))
     calib = "Ref. blanca calibrada" if bool(row["calibrada"]) else "Demo / Sin ref. blanca"
     draw.text((54, 152), f"Muestra: {row['muestra']}", fill=(248, 250, 252))
     draw.text((54, 180), f"Calibracion: {calib}   |   Ref. Pago: {ref_code}", fill=(148, 163, 184))
@@ -105,12 +105,12 @@ def build_detailed_report_card(row: pd.Series, ref_code: str) -> bytes:
         (34, 344), (318, 344), (602, 344),
     ]
     for (lbl, val), (x, y) in zip(params, coords):
-        draw.rounded_rectangle([x, y, x + 264, y + 92], radius=12, fill=(22, 27, 34), outline=(48, 54, 61))
+        draw.rounded_rectangle([x, y, x + 264, y + 92], radius=12, fill=(17, 22, 29), outline=(42, 54, 68))
         draw.text((x + 18, y + 16), lbl, fill=(148, 163, 184))
         draw.text((x + 18, y + 48), val, fill=(248, 250, 252))
 
-    draw.rounded_rectangle([34, 458, 866, 548], radius=14, fill=(15, 23, 42), outline=(51, 65, 85))
-    draw.text((54, 476), "Accion recomendada:", fill=(158, 197, 254))
+    draw.rounded_rectangle([34, 458, 866, 548], radius=14, fill=(13, 19, 28), outline=(42, 54, 68))
+    draw.text((54, 476), "Accion recomendada:", fill=(56, 189, 248))
     accion_txt = str(row["accion"])
     draw.text((54, 506), accion_txt[:92], fill=(226, 232, 240))
     if len(accion_txt) > 92:
@@ -126,13 +126,17 @@ def build_detailed_report_card(row: pd.Series, ref_code: str) -> bytes:
 st.markdown(
     """
     <style>
-    .block-container { padding-top: 2.2rem; padding-bottom: 4.5rem; max-width: 720px; }
+    .stApp { background-color: #070a0f; color: #e6edf3; }
+    [data-testid="stSidebar"] { background-color: #0c1118; border-right: 1px solid #1f2937; }
+    .block-container { padding-top: 2.1rem; padding-bottom: 4.5rem; max-width: 720px; }
     .aq-header {
-        padding: 14px 16px;
+        padding: 15px 17px;
         border-radius: 14px;
-        background: linear-gradient(135deg, #0b192c, #112a46);
+        background: linear-gradient(135deg, #0b1320 0%, #102033 100%);
+        border: 1px solid rgba(0, 212, 255, 0.28);
         border-left: 4px solid #00d4ff;
         margin-bottom: 12px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
     .aq-title {
         font-size: 18px;
@@ -140,14 +144,9 @@ st.markdown(
         color: #f8fafc;
         margin: 0 0 4px 0;
         line-height: 1.2;
-        overflow-wrap: anywhere;
+        letter-spacing: 0.02em;
     }
-    .aq-sub {
-        font-size: 12px;
-        color: #94a3b8;
-        margin: 0;
-        line-height: 1.35;
-    }
+    .aq-sub { font-size: 12px; color: #94a3b8; margin: 0; line-height: 1.35; }
     .aq-kpi-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -155,35 +154,45 @@ st.markdown(
         margin-bottom: 12px;
     }
     .aq-kpi {
-        background: #161b22;
-        border: 1px solid #30363d;
+        background: #0e141d;
+        border: 1px solid #232d3b;
         border-radius: 12px;
-        padding: 10px 8px;
+        padding: 11px 8px;
         text-align: center;
     }
     .aq-kpi-val { font-size: 20px; font-weight: 800; color: #f8fafc; line-height: 1.1; }
-    .aq-kpi-lbl { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+    .aq-kpi-lbl { font-size: 11px; color: #8b949e; margin-top: 3px; }
     .aq-card {
-        background: #161b22;
-        border: 1px solid #30363d;
+        background: #0e141d;
+        border: 1px solid #232d3b;
         border-radius: 12px;
         padding: 12px 14px;
         margin-bottom: 10px;
     }
     .aq-pm {
-        background: #0f172a;
-        border: 1px solid #334155;
+        background: #09111b;
+        border: 1px solid #25364a;
         border-radius: 10px;
         padding: 10px 12px;
         margin: 8px 0 10px 0;
         font-size: 12.5px;
         color: #cbd5e1;
-        line-height: 1.5;
+        line-height: 1.55;
     }
     .aq-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .aq-ok { background: #123c2a; color: #4ade80; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-    .aq-warn { background: #421914; color: #f87171; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-    .aq-muted { background: #1f2937; color: #9ca3af; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .aq-ok { background: #103324; color: #4ade80; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .aq-warn { background: #3b1714; color: #f87171; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .aq-muted { background: #17202c; color: #9ec5fe; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    div.stButton > button {
+        border-radius: 10px;
+        border: 1px solid #2b384a;
+        background-color: #111824;
+        color: #f1f5f9;
+        font-weight: 600;
+    }
+    div.stButton > button:hover {
+        border-color: #00d4ff;
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -218,6 +227,9 @@ with st.sidebar:
     st.divider()
     st.caption(f"Muestras: {total_count} | Aptas: {aptas_count} | Alertas: {alertas_count}")
     st.caption(f"Plan: {plan_estado}")
+    if total_count == 0 and st.button("Restaurar demos", use_container_width=True, key="sb_restore"):
+        st.session_state.readings = [dict(r) for r in DEFAULT_READINGS]
+        st.rerun()
 
 current_module = st.session_state.active_module
 
@@ -268,7 +280,7 @@ if current_module == "Inicio":
     modulos_orden = [
         ("Espectral", "Modulo 2 · Captura", "Calibra con luz difusa y referencia blanca para estimar pH y turbidez."),
         ("Analitica", "Modulo 3 · Historial y Reporte", "Revisa muestras, alertas, resumen gratuito y reporte detallado ($2)."),
-        ("Normas", "Modulo 4 · Referencia", "Consulta los umbrales orientativos para validar cada lectura."),
+        ("Normas", "Modulo 4 · Referencia", "Validador interactivo de parametros y umbrales orientativos."),
     ]
     for name, tag, desc in modulos_orden:
         card_html = (
@@ -421,4 +433,37 @@ elif current_module == "Analitica":
                 "</div>"
             )
             st.markdown(item_html, unsafe_allow_html=True)
-            
+
+        st.divider()
+        st.markdown("### Reporte Exportable")
+        names = filtered["muestra"].tolist()
+        default_idx = names.index(st.session_state.selected_sample_name) if st.session_state.selected_sample_name in names else 0
+        selected_name = st.selectbox("Selecciona una muestra para el reporte", names, index=default_idx)
+        st.session_state.selected_sample_name = selected_name
+        sel_row = filtered[filtered["muestra"] == selected_name].iloc[0]
+
+        resumen_basico = (
+            "AQUACHECK // RESUMEN BASICO\n"
+            f"Muestra: {sel_row['muestra']} | Estado: {sel_row['estado']}\n"
+            f"pH: {sel_row['ph']} | Turbidez: {sel_row['turbidez']} NTU\n"
+            f"Dureza: {sel_row['dureza']} mg/L | TDS: {sel_row['tds']} ppm\n"
+            f"Plomo: {sel_row['plomo']} mg/L | Coliformes: {sel_row['coliformes']}\n"
+            f"Accion: {sel_row['accion']}"
+        )
+        st.code(resumen_basico, language="text")
+        st.download_button(
+            "Descargar resumen basico (.txt)",
+            data=resumen_basico.encode("utf-8"),
+            file_name=str(sel_row["muestra"]).replace(" ", "_") + "_resumen.txt",
+            mime="text/plain",
+            use_container_width=True,
+        )
+
+        with st.expander("Reporte Detallado en Imagen ($2) - Pago Movil", expanded=False):
+            st.caption("El resumen basico es gratuito. Para el reporte detallado en imagen, realiza el Pago Movil y registra la referencia.")
+            pm_banco = st.secrets.get("PAGOMOVIL_BANCO", "Provincial") if hasattr(st, "secrets") else "Provincial"
+            pm_cedula = st.secrets.get("PAGOMOVIL_CEDULA", "V 7.128.648") if hasattr(st, "secrets") else "V 7.128.648"
+            pm_telefono = st.secrets.get("PAGOMOVIL_TELEFONO", "0424 4131429") if hasattr(st, "secrets") else "0424 4131429"
+
+            pm_html = (
+                '<div class="aq-p
