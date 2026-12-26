@@ -446,17 +446,58 @@ elif current_module == "Analitica":
             mime="text/plain",
             use_container_width=True,
         )
+    with st.expander("Solicitar Reporte Detallado en Imagen ($2)", expanded=False):
+        st.caption(
+            "Estimación referencial; no sustituye un laboratorio certificado. "
+            "Resumen gratuito arriba; para solicitar la tarjeta en imagen paga por Pago Móvil:"
+        )
+        pm_banco = st.secrets.get("PAGOMOVIL_BANCO", "Provincial") if hasattr(st, "secrets") else "Provincial"
+        pm_cedula = st.secrets.get("PAGOMOVIL_CEDULA", "V-7.128.648") if hasattr(st, "secrets") else "V-7.128.648"
+        pm_telefono = st.secrets.get("PAGOMOVIL_TELEFONO", "0424-413-1429") if hasattr(st, "secrets") else "0424-413-1429"
+        st.info(f"Pago Móvil: {pm_banco} | C.I.: {pm_cedula} | {pm_telefono} | $2 o eq. Bs")
 
-        with st.expander("Solicitar Reporte Detallado en Imagen ($2)", expanded=False):
-            st.caption("Resumen gratuito arriba. Para descargar la tarjeta detallada en imagen, paga por Pago Movil y registra la referencia.")
-            pm_banco = st.secrets.get("PAGOMOVIL_BANCO", "Provincial") if hasattr(st, "secrets") else "Provincial"
-            pm_cedula = st.secrets.get("PAGOMOVIL_CEDULA", "V 7.128.648") if hasattr(st, "secrets") else "V 7.128.648"
-            pm_telefono = st.secrets.get("PAGOMOVIL_TELEFONO", "0424 4131429") if hasattr(st, "secrets") else "0424 4131429"
-            st.info(f"Pago Movil: {pm_banco} | {pm_cedula} | {pm_telefono}")
+        with st.form(f"form_pago_img_{selected_name}", clear_on_submit=False):
+            banco_origen = st.selectbox("Banco desde donde pagaste", ["Provincial", "BDV", "Otro"])
+            ref = st.text_input("Referencia de pago", placeholder="Ej. REF-2026-0341", key=f"report_pay_ref_{selected_name}")
+            monto_bs = st.text_input("Monto en Bs (opcional)", placeholder="Ej. 120.00")
+            enviado = st.form_submit_button("Registrar pago y habilitar reporte ($2)", use_container_width=True, type="primary")
 
-            ref = st.text_input("Referencia de pago", placeholder="Ej. REF-2026-8841", key="report_pay_ref")
-            if st.button("Registrar pago y habilitar reporte ($2)", use_container_width=True, type="primary"):
-                clean
+            if enviado:
+                ref_limpia = ref.strip()
+                if len(ref_limpia) < 4:
+                    st.error("Ingresa una referencia válida (mínimo 4 caracteres).")
+                else:
+                    import csv, os, urllib.parse
+                    from datetime import datetime
+                    reg = {
+                        "fecha": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                        "muestra": str(selected_name),
+                        "banco_origen": banco_origen,
+                        "referencia": ref_limpia,
+                        "monto_bs": monto_bs.strip(),
+                        "estado": "Pendiente de verificación",
+                        "correo": "warehouseofficestore@gmail.com",
+                    }
+                    ruta_csv = "solicitudes_imagen_aquacheck.csv"
+                    existe = os.path.exists(ruta_csv)
+                    with open(ruta_csv, "a", newline="", encoding="utf-8") as f:
+                        w = csv.DictWriter(f, fieldnames=list(reg.keys()))
+                        if not existe:
+                            w.writeheader()
+                        w.writerow(reg)
+                    st.session_state[f"pago_img_{selected_name}"] = reg
+
+        pago_guardado = st.session_state.get(f"pago_img_{selected_name}")
+        if pago_guardado:
+            st.warning(f"Pendiente de verificación — {pago_guardado['banco_origen']} | Ref: {pago_guardado['referencia']}")
+            msg_wa = urllib.parse.quote(
+                f"Pago Móvil $2 AquaCheck | Muestra: {pago_guardado['muestra']} | "
+                f"Banco: {pago_guardado['banco_origen']} | Ref: {pago_guardado['referencia']} | "
+                f"Monto Bs: {pago_guardado['monto_bs'] or 'N/I'} | Correo: warehouseofficestore@gmail.com | "
+                "Aviso: reporte preliminar referencial; no equivale a laboratorio."
+            )
+            st.link_button("Enviar comprobante por WhatsApp (+58 424 413 1429)", f"https://wa.me/584244131429?text={msg_wa}")
+            
 if current_module == "Normas": import normas_vista; normas_vista.mostrar_normas()
 
 
