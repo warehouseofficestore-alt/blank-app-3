@@ -494,6 +494,28 @@ elif current_module == "Analitica":
     if pago_guardado:
         st.success(
             f"Pago aceptado - {pago_guardado['banco_origen']} | Ref: {pago_guardado['referencia']}"
+                    )
+        try:
+            img_bytes = build_detailed_report_card(
+                sel_row,
+                str(pago_guardado["referencia"]),
+            )
+            st.image(
+                img_bytes,
+                caption="Reporte detallado en imagen (generado automaticamente)",
+                use_container_width=True,
+            )
+            st.download_button(
+                "Descargar tarjeta PNG",
+                data=img_bytes,
+                file_name=f"{str(selected_name).replace(' ', '_')}_reporte.png",
+                mime="image/png",
+                key=f"dl_png_{selected_name}_{pago_guardado['referencia']}",
+                use_container_width=True,
+            )
+        except Exception as exc:
+            st.warning(f"No se pudo renderizar la tarjeta PNG: {exc}")
+            
         )
 
         # Reporte detallado real armado con los datos medidos de sel_row
