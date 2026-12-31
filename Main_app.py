@@ -516,7 +516,6 @@ elif current_module == "Analitica":
         except Exception as exc:
             st.warning(f"No se pudo renderizar la tarjeta PNG: {exc}")
             
-        )
 
         # Reporte detallado real armado con los datos medidos de sel_row
         estado_txt = str(sel_row.get("estado", "N/A"))
