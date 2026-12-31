@@ -462,41 +462,92 @@ elif current_module == "Analitica":
             monto_bs = st.text_input("Monto en Bs (opcional)", placeholder="Ej. 120.00")
             enviado = st.form_submit_button("Registrar pago y habilitar reporte ($2)", use_container_width=True, type="primary")
 
-            if enviado:
-                ref_limpia = ref.strip()
-                if len(ref_limpia) < 4:
-                    st.error("Ingresa una referencia válida (mínimo 4 caracteres).")
-                else:
-                    import csv, os, urllib.parse
-                    from datetime import datetime
-                    reg = {
-                        "fecha": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                        "muestra": str(selected_name),
-                        "banco_origen": banco_origen,
-                        "referencia": ref_limpia,
-                        "monto_bs": monto_bs.strip(),
-                        "estado": "Pendiente de verificación",
-                        "correo": "warehouseofficestore@gmail.com",
-                    }
-                    ruta_csv = "solicitudes_imagen_aquacheck.csv"
-                    existe = os.path.exists(ruta_csv)
-                    with open(ruta_csv, "a", newline="", encoding="utf-8") as f:
-                        w = csv.DictWriter(f, fieldnames=list(reg.keys()))
-                        if not existe:
-                            w.writeheader()
-                        w.writerow(reg)
-                    st.session_state[f"pago_img_{selected_name}"] = reg
+        if enviada:
+            ref_limpia = ref.strip()
+            if len(ref_limpia) < 4:
+                st.error("Ingresa una referencia valida (minimo 4 caracteres).")
+            else:
+                import csv, os, urllib.parse
+                from datetime import datetime
 
-        pago_guardado = st.session_state.get(f"pago_img_{selected_name}")
-        if pago_guardado:
-            st.warning(f"Pendiente de verificación — {pago_guardado['banco_origen']} | Ref: {pago_guardado['referencia']}")
-            msg_wa = urllib.parse.quote(
-                f"Pago Móvil $2 AquaCheck | Muestra: {pago_guardado['muestra']} | "
-                f"Banco: {pago_guardado['banco_origen']} | Ref: {pago_guardado['referencia']} | "
-                f"Monto Bs: {pago_guardado['monto_bs'] or 'N/I'} | Correo: warehouseofficestore@gmail.com | "
-                "Aviso: reporte preliminar referencial; no equivale a laboratorio."
-            )
-            st.link_button("Enviar comprobante por WhatsApp (+58 424 413 1429)", f"https://wa.me/584244131429?text={msg_wa}")
+                reg = {
+                    "fecha": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                    "muestra": str(selected_name),
+                    "banco_origen": banco_origen,
+                    "referencia": ref_limpia,
+                    "monto_bs": monto_bs.strip(),
+                    "estado": "Aprobado automatico",
+                    "correo": "warehouseofficestore@gmail.com",
+                }
+                ruta_csv = "solicitudes_imagen_aquacheck.csv"
+                existe = os.path.exists(ruta_csv)
+                with open(ruta_csv, "a", newline="", encoding="utf-8") as f:
+                    w = csv.DictWriter(f, fieldnames=list(reg.keys()))
+                    if not existe:
+                        w.writeheader()
+                    w.writerow(reg)
+
+                st.session_state[f"pago_img_{selected_name}"] = reg
+                st.session_state[f"reporte_listo_{selected_name}"] = True
+
+    pago_guardado = st.session_state.get(f"pago_img_{selected_name}")
+    if pago_guardado:
+        st.success(
+            f"Pago aceptado - {pago_guardado['banco_origen']} | Ref: {pago_guardado['referencia']}"
+        )
+
+        # Reporte detallado real armado con los datos medidos de sel_row
+        estado_txt = str(sel_row.get("estado", "N/A"))
+        ph_val = str(sel_row.get("ph", "N/A"))
+        turb_val = str(sel_row.get("turbidez", "N/A"))
+        dur_val = str(sel_row.get("dureza", "N/A"))
+        tds_val = str(sel_row.get("tds", "N/A"))
+        plomo_val = str(sel_row.get("plomo", "N/A"))
+        colif_val = str(sel_row.get("coliformes", "N/A"))
+        accion_val = str(sel_row.get("accion", "Verificar tratamiento segun norma."))
+
+        diagnostico = (
+            "Requiere intervencion inmediata antes de consumo o uso recreativo."
+            if any(k in estado_txt.lower() for k in ["no apto", "critico", "alerta", "fuera"])
+            else "Parametros dentro de rango referencial; mantener monitoreo."
+        )
+
+        reporte_detallado = (
+            "AQUACHECK // REPORTE DETALLADO VERIFICADO\n"
+            f"Fecha emision: {pago_guardado['fecha']}\n"
+            f"Muestra: {pago_guardado['muestra']} | Estado: {estado_txt}\n"
+            f"Referencia Pago Movil: {pago_guardado['referencia']} ({pago_guardado['banco_origen']})\n"
+            "----------------------------------------\n"
+            f"pH: {ph_val} | Turbidez: {turb_val} NTU | Dureza: {dur_val} mg/L\n"
+            f"TDS: {tds_val} ppm | Plomo: {plomo_val} mg/L | Coliformes: {colif_val}\n"
+            "----------------------------------------\n"
+            f"Diagnostico: {diagnostico}\n"
+            f"Accion recomendada: {accion_val}\n"
+            "Nota: Estimacion referencial basada en captura; no sustituye ensayo de laboratorio."
+        )
+
+        st.markdown("### Reporte Detallado Emitido")
+        st.code(reporte_detallado, language="text")
+
+        st.download_button(
+            "Descargar reporte detallado (.txt)",
+            data=reporte_detallado.encode("utf-8"),
+            file_name=f"{str(selected_name).replace(' ', '_')}_reporte_detallado.txt",
+            mime="text/plain",
+            use_container_width=True,
+        )
+
+        msg = urllib.parse.quote(
+            f"AquaCheck Reporte | Muestra: {pago_guardado['muestra']} | "
+            f"Ref: {pago_guardado['referencia']} | Estado: {estado_txt} | "
+            f"Accion: {accion_val}"
+        )
+        st.link_button(
+            "Compartir resumen por WhatsApp (+58 424 413 1429)",
+            f"https://wa.me/584244131429?text={msg}",
+            use_container_width=True,
+        )
+        
             
 if current_module == "Normas": import normas_vista; normas_vista.mostrar_normas()
 
